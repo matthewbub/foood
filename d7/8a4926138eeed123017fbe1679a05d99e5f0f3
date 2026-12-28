@@ -1,0 +1,22 @@
+test/app.spec.ts
+  s_6ccccd4f170250::t_01534cbd0b83ae 1-171
+playwright.config.ts
+  s_6ccccd4f170250::t_01534cbd0b83ae 1-8,10-15
+  s_6ccccd4f170250::t_e2e3866c6fa169 9
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d78a4926138eeed123017fbe1679a05d99e5f0f3",
+  "prompts": {},
+  "sessions": {
+    "s_6ccccd4f170250": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bddc-4c71-7223-91c5-016d8e86ad87",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "matéo! <6matbub@gmail.com>"
+    }
+  }
+}
