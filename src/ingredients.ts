@@ -60,7 +60,7 @@ function measure(amount: number, unit: string) {
 }
 
 function volumeMeasure(tsp: number) {
-  if (tsp >= 12 && (tsp % 6 === 0 || tsp % 8 === 0)) return measure(tsp / 48, 'cup')
+  if (tsp >= 12 && (tsp % 12 === 0 || tsp % 16 === 0)) return measure(tsp / 48, 'cup')
   if (tsp >= 3 && (tsp % 1.5 === 0 || tsp >= 12)) return measure(tsp / 3, 'tbsp')
   return measure(tsp, 'tsp')
 }
