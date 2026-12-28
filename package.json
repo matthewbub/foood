@@ -13,6 +13,7 @@
     "serve": "node --experimental-strip-types server/main.ts",
     "test": "node --experimental-strip-types --test test/*.test.ts",
     "check": "tsc --noEmit",
+    "pretest:ui": "npm run build",
     "test:ui": "playwright test"
   },
   "dependencies": {
