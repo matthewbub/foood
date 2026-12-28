@@ -1,0 +1,41 @@
+src/Library.tsx
+  s_6ccccd4f170250::t_bb13015ca0aa47 1-84
+server/http.ts
+  s_6ccccd4f170250::t_576a36b3c8adba 79
+src/ui.tsx
+  s_6ccccd4f170250::t_bb13015ca0aa47 1-74
+src/Nutrition.tsx
+  s_6ccccd4f170250::t_6b318b7c4f7f28 1-66
+public/tomato.svg
+  s_6ccccd4f170250::t_bb13015ca0aa47 1-7
+src/app.tsx
+  s_6ccccd4f170250::t_9f4e77d813f44d 1-119
+src/styles.css
+  s_6ccccd4f170250::t_d684a78a4a6861 291-454
+  s_6ccccd4f170250::t_a3a603e1d8bdd4 1-160
+  s_6ccccd4f170250::t_c24db7d33b718d 161-290
+src/Shopping.tsx
+  s_6ccccd4f170250::t_3a88bea200b7f7 1-137
+src/Editor.tsx
+  s_6ccccd4f170250::t_9f4e77d813f44d 1-164
+src/RecipePage.tsx
+  s_6ccccd4f170250::t_3a88bea200b7f7 1-113
+public/basket.svg
+  s_6ccccd4f170250::t_a3a603e1d8bdd4 1-21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "fbfd6d085ffd7707d63702f61325a80881b1215c",
+  "prompts": {},
+  "sessions": {
+    "s_6ccccd4f170250": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bddc-4c71-7223-91c5-016d8e86ad87",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "matéo! <6matbub@gmail.com>"
+    }
+  }
+}
