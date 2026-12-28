@@ -1,0 +1,32 @@
+server/starters.ts
+  s_6ccccd4f170250::t_6d7062f90f77c3 1-91
+tsconfig.json
+  s_6ccccd4f170250::t_d302a605bc42c4 1-17
+index.html
+  s_6ccccd4f170250::t_d302a605bc42c4 1-14
+package.json
+  s_6ccccd4f170250::t_d302a605bc42c4 1-16,30-31
+  s_6ccccd4f170250::t_9ce78d309089ac 17-29
+.gitignore
+  s_6ccccd4f170250::t_d302a605bc42c4 1-8
+src/model.ts
+  s_6ccccd4f170250::t_6d7062f90f77c3 1-96
+package-lock.json
+  s_6ccccd4f170250::t_f9c37b0f2898c2 1-1283
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3ffb19ec4fff0440af4e9b64f267b0f5c5dbf148",
+  "prompts": {},
+  "sessions": {
+    "s_6ccccd4f170250": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bddc-4c71-7223-91c5-016d8e86ad87",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "matéo! <6matbub@gmail.com>"
+    }
+  }
+}
