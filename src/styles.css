@@ -267,12 +267,12 @@ dialog::backdrop { background: #13221877; backdrop-filter: blur(3px) }
 .fields.two { grid-template-columns: repeat(2, minmax(0, 1fr)) }
 .fields.three { grid-template-columns: repeat(3, minmax(0, 1fr)) }
 .fields label:not(.upload), .portion-input label { display: grid; gap: 5px; font-size: 14px; font-weight: 600; align-content: start }
-dialog input:not([type=file]), textarea {
+dialog input:not([type=file],[type=checkbox]), textarea {
   display: block; border: 1px solid #d3d6cb; border-radius: 9px; background: white; padding: 10px 12px; min-height: 42px;
   font: 440 15px/1.4 "DM Sans", sans-serif; min-width: 0; width: 100%;
 }
 textarea { resize: vertical }
-dialog input:not([type=file]):focus, textarea:focus { outline: none; border-color: var(--green); box-shadow: 0 0 0 2px #24553315 }
+dialog input:not([type=file],[type=checkbox]):focus, textarea:focus { outline: none; border-color: var(--green); box-shadow: 0 0 0 2px #24553315 }
 .editor-dialog { width: min(660px, calc(100vw - 32px)) }
 .editor-dialog .dialog-title { padding-bottom: 18px }
 .editor-dialog .dialog-inner { padding-bottom: 0 }
@@ -383,7 +383,7 @@ summary { cursor: pointer; margin: 16px 0 8px; font-size: 14px; font-weight: 600
   .menu .shopping-recipe img, .menu .shopping-recipe .placeholder { width: 58px; height: 58px }
   .shopping-items section { margin-top: 22px }
   .empty { padding: 53px 10px }
-  dialog input:not([type=file]), textarea { font-size: 16px }
+  dialog input:not([type=file],[type=checkbox]), textarea { font-size: 16px }
   .dialog-inner { padding: 0 20px 24px }
   .dialog-title { padding-top: 15px }
   .dialog-title h2 { font-size: 30px }
@@ -451,4 +451,14 @@ summary { cursor: pointer; margin: 16px 0 8px; font-size: 14px; font-weight: 600
   .note { padding: 6px }
   .note p { font-size: 10pt }
   .cook-layout li, .shopping-item { break-inside: avoid }
+}
+
+.shopping-recipe.choose { grid-template-columns: minmax(0, 1fr) auto }
+.choose .tick { align-items: center; padding: 0; gap: 12px }
+.choose .tick input { margin: 0 }
+.choose .tick input:checked ~ * { color: inherit; text-decoration: none }
+.choose .tick input:not(:checked) ~ * { opacity: .72 }
+@media (max-width: 480px) {
+  .choose .tick { gap: 8px }
+  .choose .tick img, .choose .tick .placeholder { display: none }
 }

@@ -4,15 +4,22 @@ import { aisles, groceries, updateList } from './ingredients.ts'
 import type { Recipe } from './model.ts'
 import { Dialog, type Library, Photo, plural, recipeUrl, Stepper } from './ui.tsx'
 
-type PlanProps = { library: Library, recipes: Recipe[], close: () => void, error: string }
+type PlanProps = { library: Library, recipes: Recipe[], close: () => void, error: string, includeAll: boolean }
 
-export function PlanDialog({ library, recipes, close, error }: PlanProps) {
+export function PlanDialog({ library, recipes, close, error, includeAll }: PlanProps) {
   const { book } = library
   const [choices, setChoices] = useState(() => Object.fromEntries(recipes.map(recipe =>
-    [recipe.id, book.shopping[recipe.id] ?? recipe.servings]
+    [recipe.id, book.shopping[recipe.id] ?? (includeAll ? recipe.servings : 0)]
   )))
-  const shopping = { ...book.shopping, ...choices }
+  const shopping = { ...book.shopping }
+  for (const [id, count] of Object.entries(choices)) {
+    if (count) shopping[id] = count
+    else delete shopping[id]
+  }
   const rows = groceries({ ...book, shopping })
+  function preset(single: boolean) {
+    setChoices(Object.fromEntries(recipes.map(recipe => [recipe.id, single ? 1 : recipe.servings])))
+  }
   async function apply() {
     if (await library.save(updateList(book, shopping))) {
       close()
@@ -20,21 +27,24 @@ export function PlanDialog({ library, recipes, close, error }: PlanProps) {
     }
   }
   return <Dialog title="Plan your shop" close={close} error={error}>
-    <p class="subtitle">Set how many servings you’ll cook of each recipe.</p>
-    {recipes.map(recipe => <div class="shopping-recipe" key={recipe.id}>
-      <Photo recipe={recipe}/>
-      <div><b>{recipe.name}</b><span>{plural(choices[recipe.id])}</span></div>
-      <Stepper label={recipe.name + ' servings'} value={choices[recipe.id]} min={0}
-        change={n => setChoices({ ...choices, [recipe.id]: n })}/>
+    <p class="subtitle">Choose your recipes and how many servings to cook.</p>
+    <div class="segment presets">
+      <button aria-pressed={recipes.every(r => choices[r.id] === 1)} onClick={() => preset(true)}>One serving each</button>
+      <button aria-pressed={recipes.every(r => choices[r.id] === r.servings)} onClick={() => preset(false)}>Full recipes</button>
+    </div>
+    {recipes.map(recipe => <div class="shopping-recipe choose" key={recipe.id}>
+      <label class="tick">
+        <input type="checkbox" checked={!!choices[recipe.id]} aria-label={'Include ' + recipe.name}
+          onChange={event => setChoices({ ...choices, [recipe.id]: event.currentTarget.checked ? recipe.servings : 0 })}/>
+        <Photo recipe={recipe}/>
+        <div><b>{recipe.name}</b><span>{choices[recipe.id] ? plural(choices[recipe.id]) : 'Not on list'}</span></div>
+      </label>
+      {choices[recipe.id] > 0 && <Stepper label={recipe.name + ' servings'} value={choices[recipe.id]}
+        change={n => setChoices({ ...choices, [recipe.id]: n })}/>}
     </div>)}
     <div class="dialog-actions">
       <span>{plural(rows.length, 'ingredient')}</span>
-      <button class="button primary" onClick={() => {
-        for (const id of Object.keys(shopping)) {
-          if (!shopping[id]) delete shopping[id]
-        }
-        void apply()
-      }}><ShoppingBasket size={18}/> Save list</button>
+      <button class="button primary" disabled={!rows.length} onClick={() => void apply()}><ShoppingBasket size={18}/> Save list</button>
     </div>
   </Dialog>
 }
@@ -89,7 +99,9 @@ export function Shopping({ library, plan, error }: {
       <img src="/basket.svg" width="146" height="110" alt=""/>
       <h2>What are you cooking?</h2>
       <p>Pick recipes and servings to combine their ingredients into one list.</p>
-      <button class="button primary" onClick={choose}><ShoppingBasket size={18}/>Choose recipes</button>
+      {book.recipes.length
+        ? <button class="button primary" onClick={choose}><ShoppingBasket size={18}/>Choose recipes</button>
+        : <button class="button primary" onClick={() => library.editor()}><Plus size={18}/>Add a recipe</button>}
     </section> :
       <div class="shopping-layout">
         <aside class="menu">

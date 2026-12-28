@@ -22,7 +22,9 @@ function App() {
   const [modal, show] = useState<Overlay>()
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
-  const saving = useRef(false)
+  const lastSaved = useRef<Book>()
+  const pending = useRef(Promise.resolve(true))
+  const batch = useRef(0)
   const timeout = useRef(0)
 
   function notify(text: string) {
@@ -36,7 +38,9 @@ function App() {
       try {
         const response = await fetch('/api/book')
         if (!response.ok) throw new Error()
-        setBook(await response.json())
+        const loaded: Book = await response.json()
+        lastSaved.current = loaded
+        setBook(loaded)
       } catch {
         setError('Could not load the recipe book. Check that the local server is running.')
       }
@@ -51,27 +55,32 @@ function App() {
     return () => window.removeEventListener('hashchange', navigate)
   }, [])
 
-  async function save(next: Book) {
-    if (saving.current) return false
-    saving.current = true
-    try {
-      const response = await fetch('/api/book', {
-        method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(next),
-      })
-      const result = await response.json()
-      if (!response.ok) {
+  // Apply rapid taps immediately, but write each revision in order. On failure,
+  // roll back dependent edits together rather than overwriting another tab.
+  function save(next: Book) {
+    const currentBatch = batch.current
+    setBook({ ...next, revision: next.revision + 1 })
+    pending.current = pending.current.then(async () => {
+      if (currentBatch !== batch.current) return false
+      try {
+        const response = await fetch('/api/book', {
+          method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(next),
+        })
+        const result = await response.json()
+        if (response.ok) {
+          lastSaved.current = { ...next, revision: result.revision }
+          setError('')
+          return true
+        }
         setError(result.error || 'Could not save changes.')
-        return false
+      } catch {
+        setError('Could not save. Check your connection to the local recipe server.')
       }
-      setBook({ ...next, revision: result.revision })
-      setError('')
-      return true
-    } catch {
-      setError('Could not save. Check your connection to the local recipe server.')
+      batch.current++
+      setBook(lastSaved.current)
       return false
-    } finally {
-      saving.current = false
-    }
+    })
+    return pending.current
   }
 
   const shopping = route === '#/shopping'
@@ -111,7 +120,7 @@ function App() {
       : <RecipeBox library={library} plan={plan}/>}
     {modal?.kind === 'nutrition' && <NutritionPanel recipe={modal.recipe} count={modal.servings} close={close}/>}
     {modal?.kind === 'editor' && <Editor initial={modal.recipe} library={library} close={close} error={error}/>}
-    {modal?.kind === 'plan' && <PlanDialog recipes={modal.recipes} library={library} close={close} error={error}/>}
+    {modal?.kind === 'plan' && <PlanDialog includeAll={!shopping} recipes={modal.recipes} library={library} close={close} error={error}/>}
     <div class={'toast' + (notice ? ' show' : '')} role="status">{notice}</div>
   </>
 }

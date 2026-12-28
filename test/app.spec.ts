@@ -169,3 +169,46 @@ test('no horizontal overflow in the library, details and nutrition at common wid
     await expect(page.locator('.recipe-card')).toHaveCount(2)
   }
 })
+
+test('plan a one-serving trial or pick only a single recipe on a small phone', async ({page, url}) => {
+  await page.setViewportSize({ width: 320, height: 700 })
+  await page.goto(url)
+  await page.getByText('Shop both recipes').click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByText('One serving each').click()
+  await expect(dialog.locator('.shopping-recipe output')).toHaveText(['1','1'])
+  const names = await dialog.locator('label b').evaluateAll(elements => elements.map(el => el.clientHeight))
+  expect(Math.max(...names)).toBeLessThan(65)
+  await dialog.getByText('Save list').click()
+  await expect(page.locator('.shopping-item').filter({hasText:'Heavy cream'})).toContainText('2 tbsp')
+  await page.getByText('Choose recipes').click()
+  await dialog.getByLabel('Include Creamy Tuscan Chicken').uncheck()
+  await dialog.getByText('Save list').click()
+  await expect(page.locator('.menu .shopping-recipe')).toHaveCount(1)
+  await expect(page.locator('.shopping-item').filter({hasText:'Heavy cream'})).toHaveCount(0)
+  await expect(page.locator('.shopping-item').filter({hasText:'Italian seasoning'})).toContainText('¼ tsp')
+})
+
+test('back-to-back actions are saved in order and stale tabs cannot overwrite edits', async ({page, context, url}) => {
+  const staleTab = await context.newPage()
+  await staleTab.goto(url)
+  await expect(staleTab.locator('.recipe-card')).toHaveCount(2)
+  await page.goto(url)
+  let release = () => {}
+  const gate = new Promise<void>(resolve => { release = resolve })
+  await page.route('**/api/book', async route => {
+    if (route.request().method() === 'PUT') await gate
+    await route.continue()
+  })
+  await page.locator('.favorite').first().click()
+  await page.locator('.favorite').last().click()
+  await expect(page.locator('.favorite[aria-pressed=true]')).toHaveCount(2)
+  release()
+  await expect.poll(async () => (await (await page.request.get(url + '/api/book')).json()).revision).toBe(2)
+  await staleTab.locator('.favorite').first().click()
+  await expect(staleTab.getByRole('alert')).toContainText('another tab')
+  await expect(staleTab.locator('.favorite[aria-pressed=true]')).toHaveCount(0)
+  await page.reload()
+  await expect(page.locator('.favorite[aria-pressed=true]')).toHaveCount(2)
+  await staleTab.close()
+})

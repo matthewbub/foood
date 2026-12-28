@@ -26,7 +26,8 @@ export function NutritionPanel({ recipe, count, close }: { recipe: Recipe, count
   const [batch, setBatch] = useState('')
   const [plate, setPlate] = useState('')
   const amount = byWeight ? count * Number(plate) / Number(batch) : Number(portion)
-  const valid = Number.isFinite(amount) && amount > 0 && (byWeight ? Number(plate) <= Number(batch) : amount <= 999)
+  const validWeights = Number(batch) > 0 && Number(plate) > 0 && Number(plate) <= Number(batch)
+  const valid = Number.isFinite(amount) && (byWeight ? validWeights : amount >= 0.01 && amount <= 999)
   const nutrition = valid ? scaledNutrition(recipe.nutrition, amount) : {}
   const values = nutrients.slice(4).filter(([key]) => nutrition[key] !== undefined)
   return <Dialog title="Nutrition" close={close} className="nutrition-dialog">
@@ -44,15 +45,15 @@ export function NutritionPanel({ recipe, count, close }: { recipe: Recipe, count
     </> : <div class="portion-input">
       <label>Servings eaten<input type="number" min="0.01" max="999" step="any" inputMode="decimal" value={portion} onInput={e => setPortion(e.currentTarget.value)}/></label>
       <div class="portion-options">
-        {[[0.5, '½'], [1, '1'], [1.5, '1½'], [2, '2'], [count, 'Full batch']] .map(([number, label]) =>
-          <button aria-pressed={Number(portion) === number} key={label} onClick={() => setPortion(String(number))}>{label}</button>)}
+        {[[0.5, '½'], [1, '1'], [1.5, '1½'], [2, '2'], [count, 'Full batch']].map(([number, label]) =>
+          <button aria-pressed={Number(portion) === number && (number !== count || label === 'Full batch')} key={label} onClick={() => setPortion(String(number))}>{label}</button>)}
       </div>
     </div>}
     <div aria-live="polite">
-      {!valid ? <p class="help prompt">{byWeight ? 'Enter positive weights. The portion cannot exceed the batch.' : 'Enter a serving amount between 0 and 999, greater than zero.'}</p>
+      {!valid ? <p class="help prompt">{byWeight ? 'Enter positive weights. The portion cannot exceed the batch.' : 'Enter an amount from 0.01 to 999 servings.'}</p>
         : <>
           <div class="nutrition-result">
-            <p>For {plural(Number(amount.toFixed(3)))} {amount === count ? '· full batch' : ''}</p>
+            <p>{byWeight ? Number(plate) + ' g · ' : 'For '}{amount < 0.001 ? '<0.001 serving' : plural(Number(amount.toFixed(3)))} {Math.abs(amount-count) < 1e-9 ? '· full batch' : ''}</p>
             <Macros nutrition={nutrition}/>
           </div>
           {!!values.length && <dl class="nutrient-details">{values.map(([key, label, unit]) =>
