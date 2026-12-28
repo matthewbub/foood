@@ -1,0 +1,21 @@
+package.json
+  s_6ccccd4f170250::t_58ede68e7f7e97 16
+README.md
+  s_6ccccd4f170250::t_2c5f524aa59df5 1-38
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "adbedaab6deb9892288a879d755ef0c03b7565d6",
+  "prompts": {},
+  "sessions": {
+    "s_6ccccd4f170250": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bddc-4c71-7223-91c5-016d8e86ad87",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "matéo! <6matbub@gmail.com>"
+    }
+  }
+}
