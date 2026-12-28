@@ -1,0 +1,29 @@
+src/Shopping.tsx
+  s_6ccccd4f170250::t_f3e6c7ee87f6fd 7,9,12,14-18,20-22,30-43,47,102-104
+src/app.tsx
+  s_6ccccd4f170250::t_fd07ee2fecadb7 25-27,41-43,58-74,76-77,79-80,82-83
+  s_6ccccd4f170250::t_869dd17fe896be 123
+src/styles.css
+  s_6ccccd4f170250::t_4d189b076f552b 455-464
+  s_6ccccd4f170250::t_c5173ffe4426c7 270,275,386
+src/Nutrition.tsx
+  s_6ccccd4f170250::t_4d3ab0b364e54a 29-30,48-49,53,56
+test/app.spec.ts
+  s_6ccccd4f170250::t_4e45ff38a4de63 172-214
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e9d36d7d7401ce5ca5d935f702348312825194ea",
+  "prompts": {},
+  "sessions": {
+    "s_6ccccd4f170250": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bddc-4c71-7223-91c5-016d8e86ad87",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "matéo! <6matbub@gmail.com>"
+    }
+  }
+}
