@@ -1,0 +1,28 @@
+server/main.ts
+  s_6ccccd4f170250::t_519a0a06ee1e0e 1-22
+server/storage.ts
+  s_6ccccd4f170250::t_519a0a06ee1e0e 1-69
+src/ingredients.ts
+  s_6ccccd4f170250::t_8cb0a8d003acd8 1-35,37-62,64-171
+  s_6ccccd4f170250::t_50ddea2706e878 36,63
+server/starters.ts
+  s_6ccccd4f170250::t_f0b8786249497b 14
+server/http.ts
+  s_6ccccd4f170250::t_519a0a06ee1e0e 1-100
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8631b94a856bec1ac5844b69bf80475520b96a91",
+  "prompts": {},
+  "sessions": {
+    "s_6ccccd4f170250": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bddc-4c71-7223-91c5-016d8e86ad87",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "matéo! <6matbub@gmail.com>"
+    }
+  }
+}
