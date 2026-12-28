@@ -11,7 +11,7 @@ export const starters: Recipe[] = [
     author: 'Lena Abraham',
     link: 'https://www.delish.com/cooking/recipe-ideas/a19636089/creamy-tuscan-chicken-recipe/',
     image: '/photos/tuscan.jpg',
-    photoCredit: 'Philip Friedman · Delish',
+    photoCredit: 'Bryan Gardner · Delish',
     servings: 4,
     prep: 10,
     cook: 35,
