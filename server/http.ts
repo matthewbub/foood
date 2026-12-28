@@ -76,7 +76,7 @@ export function recipeServer(database: string, assets: string) {
       return res.end(nutritionCsv(store.read().recipes))
     }
     const file = path === '/' ? '/index.html' : path
-    if (!/^\/(?:index\.html|tomato\.svg|(?:assets|photos)\/[\w.-]+)$/.test(file) || !types.has(extname(file))) {
+    if (!/^\/(?:index\.html|(?:tomato|basket)\.svg|(?:assets|photos)\/[\w.-]+)$/.test(file) || !types.has(extname(file))) {
       return json(res, 404, { error: 'Not found.' })
     }
     try {
