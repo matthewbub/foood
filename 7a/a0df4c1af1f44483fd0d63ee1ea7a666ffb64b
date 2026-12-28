@@ -1,0 +1,21 @@
+src/ingredients.ts
+  s_6ccccd4f170250::t_c0951c7a8a31ac 63
+test/recipes.test.ts
+  s_6ccccd4f170250::t_02c52671951b43 1-92
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7aa0df4c1af1f44483fd0d63ee1ea7a666ffb64b",
+  "prompts": {},
+  "sessions": {
+    "s_6ccccd4f170250": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bddc-4c71-7223-91c5-016d8e86ad87",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "matéo! <6matbub@gmail.com>"
+    }
+  }
+}
