@@ -1,0 +1,37 @@
+src/app.tsx
+  s_6ccccd4f170250::t_94fa1d53704b5e 6,11,88-89,91-93,122
+src/RecipePage.tsx
+  s_6ccccd4f170250::t_94fa1d53704b5e 2,6-7,11,64-68
+.gitattributes
+  s_6ccccd4f170250::t_f39375cee22478 1
+src/styles.css
+  s_6ccccd4f170250::t_40dc85e06b4ffb 213-225,381-387,440-442,464-471
+server/http.ts
+  s_6ccccd4f170250::t_94fa1d53704b5e 10
+src/RecipeGuide.tsx
+  s_6ccccd4f170250::t_ce0a4ade9f6e8f 1-79
+src/guides/creamy-tuscan-chicken.json
+  s_6ccccd4f170250::t_6b764a56aa5d8c 43,49
+  s_6ccccd4f170250::t_7f747e62566375 1-35,37-41,44-48,50-56,58-73
+  s_6ccccd4f170250::t_e397b5e41b64f9 36,42,57
+README.md
+  s_6ccccd4f170250::t_40dc85e06b4ffb 15
+test/app.spec.ts
+  s_6ccccd4f170250::t_8c478556ba905d 51-83
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ac2d4f7d7d6d53f9b87ee9faaa1fce9b73352609",
+  "prompts": {},
+  "sessions": {
+    "s_6ccccd4f170250": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bddc-4c71-7223-91c5-016d8e86ad87",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "matéo! <6matbub@gmail.com>"
+    }
+  }
+}
