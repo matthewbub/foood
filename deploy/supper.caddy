@@ -1,0 +1,27 @@
+SITE_ADDRESS {
+	encode zstd gzip
+	# A private recipe book: keep it out of search engines.
+	header X-Robots-Tag "noindex, nofollow"
+	header Strict-Transport-Security "max-age=31536000"
+	header {
+		?Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Via
+		-Server
+	}
+
+	# The app has no accounts of its own, so every page and every save asks for this login first.
+	basic_auth {
+		supper FRONT_DOOR_HASH
+	}
+
+	# The app accepts a whole book of up to 16 MB.
+	request_body {
+		max_size 17MB
+	}
+
+	reverse_proxy 127.0.0.1:4300 {
+		header_up -Authorization
+		lb_try_duration 10s
+		lb_try_interval 250ms
+	}
+}

@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Copies the recipe book to /var/lib/supper-copies, checks the copy opens, and keeps the newest 14.
+set -euo pipefail
+book=/var/lib/private/supper/recipes.sqlite
+copies=/var/lib/supper-copies
+[ -f "$book" ] || exit 0
+install -d -m 700 "$copies"
+new="$copies/recipes-$(date -u +%Y%m%dT%H%M%SZ).sqlite"
+(umask 077 && sqlite3 "$book" ".backup '$new'")
+if [ "$(sqlite3 "$new" 'PRAGMA integrity_check')" != ok ] || [ "$(sqlite3 "$new" 'SELECT COUNT(*) FROM book')" != 1 ]; then
+  mv "$new" "$new.damaged"
+  echo "supper-copy: the copy did not pass its check: $new.damaged" >&2
+  exit 1
+fi
+find "$copies" -name 'recipes-*.sqlite' | sort -r | tail -n +15 | xargs -r rm -f --
+echo "supper-copy: saved $new"

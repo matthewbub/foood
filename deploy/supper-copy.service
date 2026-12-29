@@ -1,0 +1,14 @@
+[Unit]
+Description=Copy the Supper recipe book
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/supper-copy
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/supper-copies -/var/lib/private/supper
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateNetwork=yes

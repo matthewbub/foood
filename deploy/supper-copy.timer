@@ -1,0 +1,9 @@
+[Unit]
+Description=Copy the Supper recipe book every night
+
+[Timer]
+OnCalendar=*-*-* 09:30:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -10,10 +10,46 @@ const MAX_BODY_BYTES: u64 = 16_777_216u64
 pub const MAX_REQUEST_BYTES: u64 = 16_777_216u64 + 1_048_576u64
 const STATIC_LIMIT_BYTES: u64 = 16_777_216u64
 
+/// The book and errors are never stored by a browser.
 fn add_headers(move response: http.Response) -> http.Response {
+    with_headers(response, "no-store")
+}
+
+/// Pages and pictures are kept by the browser but checked on every use, so an
+/// unchanged file costs one short "not modified" answer and a new release shows at once.
+fn add_file_headers(move response: http.Response) -> http.Response {
+    with_headers(response, "no-cache")
+}
+
+fn with_headers(move response: http.Response, cache: str) -> http.Response {
     let res = response.with_header("X-Content-Type-Options", "nosniff")
-    let res = res.with_header("Cache-Control", "no-store")
+    let res = res.with_header("Cache-Control", cache)
+    let res = res.with_header("Referrer-Policy", "same-origin")
     res.with_header("Content-Security-Policy", CSP)
+}
+
+/// The one origin a browser may save from, for the address it used to reach us:
+/// this computer's own address over plain HTTP, or the public name over HTTPS
+/// (HTTPS is ended by the proxy in front). None means the address is not ours,
+/// which also stops another site's name being pointed at this server.
+pub fn origin_for(host: str, port: u16, public_host: str) -> Option<str> {
+    if host == "127.0.0.1:$port" || host == "localhost:$port" {
+        return .Some("http://$host")
+    }
+    if public_host.len() > 0u64 && host == public_host {
+        return .Some("https://$host")
+    }
+    .None
+}
+
+/// A browser always names the page a save comes from. On the public address a
+/// save without one is refused; on this computer a missing one is allowed so
+/// command-line tools keep working.
+pub fn save_allowed(sent_origin: Option<str>, allowed_origin: str) -> bool {
+    match sent_origin {
+        .Some(origin) => origin == allowed_origin,
+        .None => allowed_origin.starts_with("http://"),
+    }
 }
 
 fn json_error(status: u16, message: str) -> http.Response {
@@ -95,14 +131,12 @@ fn serve_static(req: http.Request, assets: str, path: str) -> http.Response need
     if served.status == 404u16 {
         return json_error(404u16, "Could not open the app file.")
     }
-    add_headers(served)
+    add_file_headers(served)
 }
 
-fn save_book(database: str, mut req: http.Request, host: str) -> http.Response needs { std.sys.Fs, std.sys.Stdio } {
-    if req.header("origin") is .Some(origin) {
-        if origin != "http://$host" {
-            return json_error(403u16, "The recipe book only accepts changes from this app.")
-        }
+fn save_book(database: str, mut req: http.Request, allowed_origin: str) -> http.Response needs { std.sys.Fs, std.sys.Stdio } {
+    if !save_allowed(req.header("origin"), allowed_origin) {
+        return json_error(403u16, "The recipe book only accepts changes from this app.")
     }
     if !content_type_is_json(req) {
         return json_error(415u16, "Expected JSON.")
@@ -168,9 +202,22 @@ fn get_csv(database: str) -> http.Response needs { std.sys.Fs, std.sys.Stdio } {
     add_headers(res)
 }
 
-/// The local recipe server. It binds loopback only, checks Host (and Origin on
-/// saves), serves the pages in `web`, and reads and saves the book.
-pub layer App(port: u16, assets: str, database: str): http.App needs { std.sys.Fs, std.sys.Stdio } {
+/// The recipe server. It listens on this computer only (a proxy in front adds
+/// HTTPS for the public name), answers only to its own addresses, checks where
+/// each save comes from, serves the pages in `web`, and reads and saves the book.
+fn get_health(database: str) -> http.Response needs { std.sys.Fs, std.sys.Stdio } {
+    let _ = try {
+        read_raw(database)?
+    } catch {
+        e => {
+            std.sys.Stdio.eprintln("supper: health check failed: ${store_cause(e)}")
+            return add_headers(http.Response.bytes(503u16, std.bytes.of_str("unavailable\n")).with_content_type("text/plain; charset=utf-8"))
+        },
+    }
+    add_headers(http.Response.bytes(200u16, std.bytes.of_str("ok\n")).with_content_type("text/plain; charset=utf-8"))
+}
+
+pub layer App(port: u16, public_host: str, assets: str, database: str): http.App needs { std.sys.Fs, std.sys.Stdio } {
     fn routes(mut b: http.RouterBuilder) fails { http.RouteConflict } {
         b.add(http.Method.Get, "/*path", 0u32)?
         b.add(http.Method.Head, "/*path", 1u32)?
@@ -186,15 +233,15 @@ pub layer App(port: u16, assets: str, database: str): http.App needs { std.sys.F
 
     fn handle(mut req: http.Request) -> http.Response {
         let host = req.header("host") ?? ""
-        if host != "127.0.0.1:$port" && host != "localhost:$port" {
-            return json_error(403u16, "Use the local address for this recipe book.")
+        let .Some(allowed_origin) = origin_for(host, port, public_host) else {
+            return json_error(403u16, "Use this recipe book's own address.")
         }
         let path = std.bytes.to_str(req.path()) ?? ""
         let method = req.method()
 
         if path == "/api/book" {
             if method == http.Method.Put {
-                return save_book(database, mut req, host)
+                return save_book(database, mut req, allowed_origin)
             }
         }
 
@@ -203,6 +250,9 @@ pub layer App(port: u16, assets: str, database: str): http.App needs { std.sys.F
         }
         if path == "/api/book" {
             return get_book(database)
+        }
+        if path == "/health" {
+            return get_health(database)
         }
         if path == "/api/nutrition.csv" {
             return get_csv(database)

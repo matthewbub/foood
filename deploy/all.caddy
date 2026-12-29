@@ -1,0 +1,3 @@
+# Married Next's setup.sh rewrites /etc/caddy/Caddyfile, so other sites live in /etc/caddy/sites.
+import /etc/caddy/Caddyfile
+import /etc/caddy/sites/*.caddy

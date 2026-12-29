@@ -1,0 +1,29 @@
+namespace supper
+
+test "only this computer's address and the public name are answered" {
+    assert (origin_for("127.0.0.1:4177", 4177u16, "") ?? "") == "http://127.0.0.1:4177"
+    assert (origin_for("localhost:4177", 4177u16, "") ?? "") == "http://localhost:4177"
+    assert origin_for("127.0.0.1:9999", 4177u16, "") is .None
+    assert origin_for("evil.example", 4177u16, "") is .None
+    assert origin_for("", 4177u16, "") is .None
+
+    assert (origin_for("recipes.example.com", 4177u16, "recipes.example.com") ?? "") == "https://recipes.example.com"
+    assert origin_for("evil.example", 4177u16, "recipes.example.com") is .None
+    assert origin_for("recipes.example.com:4177", 4177u16, "recipes.example.com") is .None
+    assert origin_for("recipes.example.com.evil.example", 4177u16, "recipes.example.com") is .None
+}
+
+test "saves are accepted only from this app's own pages" {
+    let public: str = "https://recipes.example.com"
+    assert save_allowed(.Some("https://recipes.example.com"), public)
+    assert !save_allowed(.Some("https://evil.example"), public)
+    assert !save_allowed(.Some("http://recipes.example.com"), public)
+    assert !save_allowed(.Some("null"), public)
+    assert !save_allowed(.None, public)
+
+    let local: str = "http://127.0.0.1:4177"
+    assert save_allowed(.Some("http://127.0.0.1:4177"), local)
+    assert !save_allowed(.Some("http://localhost:4177"), local)
+    assert !save_allowed(.Some("https://evil.example"), local)
+    assert save_allowed(.None, local)
+}
