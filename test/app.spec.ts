@@ -1,22 +1,72 @@
 import { test as base, expect } from '@playwright/test'
-import { once } from 'node:events'
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
-import { recipeServer } from '../server/http.ts'
+import { spawn, type ChildProcess } from 'node:child_process'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { createServer } from 'node:net'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const root = resolve(fileURLToPath(new URL('..', import.meta.url)))
+
+async function freePort() {
+  const server = createServer()
+  await new Promise<void>((done, fail) => {
+    server.once('error', fail)
+    server.listen(0, '127.0.0.1', () => done())
+  })
+  const address = server.address()
+  const port = address && typeof address === 'object' ? address.port : 0
+  await new Promise<void>((done, fail) => server.close(error => error ? fail(error) : done()))
+  if (!port) throw new Error('No free port')
+  return port
+}
+
+async function startServer(port: number, dataDir: string) {
+  const child = spawn(resolve(root, 'bin/supper'), [], {
+    cwd: root,
+    env: { ...process.env, PORT: String(port), RECIPE_DATA_DIR: dataDir },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  })
+  let errors = ''
+  child.stderr.setEncoding('utf8')
+  child.stderr.on('data', chunk => { errors += chunk })
+  const deadline = Date.now() + 10_000
+  while (Date.now() < deadline) {
+    if (child.exitCode !== null) throw new Error('Supper exited with ' + child.exitCode + ': ' + errors)
+    try {
+      const response = await fetch('http://127.0.0.1:' + port + '/api/book')
+      if (response.ok) {
+        await response.arrayBuffer()
+        return child
+      }
+    } catch {}
+    await new Promise(done => setTimeout(done, 50))
+  }
+  child.kill('SIGTERM')
+  throw new Error('Supper did not start: ' + errors)
+}
+
+async function stopServer(child: ChildProcess) {
+  if (child.exitCode !== null) return
+  child.kill('SIGTERM')
+  await Promise.race([
+    new Promise<void>(done => child.once('exit', () => done())),
+    new Promise<void>(done => setTimeout(done, 3000)),
+  ])
+  if (child.exitCode === null) child.kill('SIGKILL')
+}
 
 const test = base.extend<{ url: string }>({
   url: async ({}, use) => {
-    const server = recipeServer(':memory:', resolve('dist'))
-    server.listen(0, '127.0.0.1')
-    await once(server, 'listening')
-    const address = server.address()
-    if (!address || typeof address === 'string') throw new Error('No port')
+    const dataDir = mkdtempSync(join(tmpdir(), 'supper-ui-'))
+    const port = await freePort()
+    let child: ChildProcess | undefined
     try {
-      await use('http://127.0.0.1:' + address.port)
+      child = await startServer(port, dataDir)
+      await use('http://127.0.0.1:' + port)
     } finally {
-      server.closeAllConnections()
-      server.close()
-      await once(server, 'close')
+      if (child) await stopServer(child)
+      rmSync(dataDir, { recursive: true, force: true })
     }
   },
 })

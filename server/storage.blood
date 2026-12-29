@@ -1,0 +1,113 @@
+namespace supper
+
+@derive(std.Show, Copy)
+pub enum StoreError {
+    Unavailable,
+    Corrupt,
+}
+
+const SCHEMA: str = "CREATE TABLE IF NOT EXISTS book (\n  id INTEGER PRIMARY KEY CHECK (id = 1),\n  revision INTEGER NOT NULL,\n  contents TEXT NOT NULL CHECK (json_valid(contents))\n) STRICT;"
+
+fn close_quiet(move db: bsqlite.Database) needs { std.sys.Fs } {
+    bsqlite.Database.close(move db)
+}
+
+fn open_writer(path: str) -> bsqlite.Database needs { std.sys.Fs } fails { StoreError } {
+    let db = try {
+        bsqlite.Database.open_rw(path)?
+    } catch {
+        _ => fail StoreError.Unavailable,
+    }
+    bsqlite.Database.set_busy_timeout(mut db, std.time.millis(3000))
+    db
+}
+
+fn open_reader(path: str) -> bsqlite.Database needs { std.sys.Fs } fails { StoreError } {
+    let db = try {
+        bsqlite.Database.open(path)?
+    } catch {
+        _ => fail StoreError.Unavailable,
+    }
+    bsqlite.Database.set_busy_timeout(mut db, std.time.millis(3000))
+    db
+}
+
+/// Create the table if needed and seed the first book. An existing database,
+/// including one created by the old Node server, is left untouched.
+pub fn init(path: str, starter_book: str) needs { std.sys.Fs } fails { StoreError } {
+    let db = open_writer(path)?
+    defer close_quiet(move db)
+
+    try {
+        db.exec(SCHEMA)?
+    } catch {
+        _ => fail StoreError.Unavailable,
+    }
+
+    let rows = try {
+        db.query("SELECT COUNT(*) FROM book")?
+    } catch {
+        _ => fail StoreError.Unavailable,
+    }
+    let count = match rows.cell(0, 0) {
+        .Some(.Int(n)) => n,
+        _ => fail StoreError.Corrupt,
+    }
+    if count == 0i64 {
+        let params: Vec<bsqlite.OwnedVal> = [
+            .Int(1),
+            .Int(0),
+            .Text(std.bytes.of_str(starter_book)),
+        ]
+        let _ = try {
+            db.exec_params("INSERT OR IGNORE INTO book (id, revision, contents) VALUES (?, ?, ?)", params.view_of())?
+        } catch {
+            _ => fail StoreError.Unavailable,
+        }
+    }
+}
+
+pub fn read_raw(path: str) -> str needs { std.sys.Fs } fails { StoreError } {
+    let db = open_reader(path)?
+    defer close_quiet(move db)
+
+    let rows = try {
+        db.query("SELECT contents FROM book WHERE id = 1")?
+    } catch {
+        _ => fail StoreError.Unavailable,
+    }
+    if rows.len() != 1u64 {
+        fail StoreError.Corrupt
+    }
+    let raw = match rows.cell(0, 0) {
+        .Some(.Text(bytes)) => try {
+            std.text.from_utf8_slice(bytes.view_of())?
+        } catch {
+            _ => fail StoreError.Corrupt,
+        },
+        _ => fail StoreError.Corrupt,
+    }
+    raw
+}
+
+/// Compare-and-swap the whole book. Returns the new revision, or None when
+/// another tab already saved a newer revision.
+pub fn write_raw(path: str, expected_revision: u64, encoded_book: str) -> Option<u64> needs { std.sys.Fs } fails { StoreError } {
+    let db = open_writer(path)?
+    defer close_quiet(move db)
+
+    let params: Vec<bsqlite.OwnedVal> = [
+        .Text(std.bytes.of_str(encoded_book)),
+        .Int(expected_revision.to_i64()),
+    ]
+    let changed = try {
+        db.exec_params("UPDATE book SET revision = revision + 1, contents = ? WHERE id = 1 AND revision = ?", params.view_of())?
+    } catch {
+        _ => fail StoreError.Unavailable,
+    }
+    if changed == 1i64 {
+        .Some(expected_revision + 1u64)
+    } else {
+        .None
+    }
+}

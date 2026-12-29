@@ -1,13 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
-import { starters } from '../server/starters.ts'
-import { bookSchema, openBook } from '../server/storage.ts'
+import { readFileSync } from 'node:fs'
 import { groceries, scaleLine, updateList } from '../src/ingredients.ts'
-import { nutritionCsv, scaledNutrition, totalTime, type Book } from '../src/model.ts'
+import { nutritionCsv, scaledNutrition, totalTime, type Book, type Recipe } from '../src/model.ts'
 
+const starters = JSON.parse(readFileSync(new URL('../server/starters.json', import.meta.url), 'utf8')) as Recipe[]
 const [tuscan, lemon] = starters
 const both = { [tuscan.id]: 4, [lemon.id]: 6 }
 const book: Book = { revision: 0, recipes: starters, shopping: both, checked: [] }
@@ -62,31 +59,3 @@ test('nutrition CSV keeps zeroes, empty fields and neutralizes spreadsheet formu
   assert.ok(lines[3].startsWith('"\'=A1,""this"""'))
 })
 
-test('seeds once and persists changes through reopening SQLite, rejecting stale state', () => {
-  const directory = mkdtempSync(join(tmpdir(), 'supper-'))
-  try {
-    const path = join(directory, 'recipes.sqlite')
-    const db = openBook(path)
-    const snapshot = db.read()
-    assert.deepEqual(snapshot.recipes, starters)
-    snapshot.recipes[0].favorite = true
-    const saved = db.save({ ...snapshot, shopping: both })
-    assert.equal(saved?.revision, 1)
-    assert.equal(db.save(snapshot), null)
-    db.close()
-    const reopened = openBook(path)
-    assert.deepEqual(reopened.read(), saved)
-    reopened.close()
-  } finally {
-    rmSync(directory, { recursive: true })
-  }
-})
-
-test('invalid portions, URLs, negative nutrients and duplicate recipes cannot be saved', () => {
-  for (const edit of [{link:'javascript:noop()'}, {servings:0}, {nutrition:{protein:-1}}, {nutrition:{sodium:'200 mg'}}]) {
-    assert.equal(bookSchema.safeParse({ ...book, recipes: [{...tuscan,...edit}, lemon] }).success, false)
-  }
-  assert.equal(bookSchema.safeParse({ ...book, recipes: [...starters, lemon] }).success, false)
-  assert.equal(bookSchema.safeParse({ ...book, shopping: { unknown: 2 } }).success, false)
-  assert.equal(bookSchema.safeParse(book).success, true)
-})

@@ -1,0 +1,103 @@
+namespace supper
+
+fn model_starter_text() -> str needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let starters = std.sys.Fs.read_text("server/starters.json")?
+    starter_book(starters)
+}
+
+fn model_rejects(raw: str) -> bool {
+    try {
+        let book = parse_book(raw)?
+        let _ = book
+        false
+    } catch {
+        BookIssue { .. } => true,
+    }
+}
+
+test "starter book parses with published nutrition and zero revision" {
+    provide { std.sys.Host } {
+        let book = parse_book(model_starter_text()?)?
+        assert book.revision == 0u64
+        assert book.recipes.len() == 2u64
+        let tuscan = book.recipes[0]
+        let lemon = book.recipes[1]
+        assert tuscan.id == "creamy-tuscan-chicken"
+        assert tuscan.servings == 4u64
+        assert (tuscan.nutrition.calories ?? -1.0) == 502.0
+        assert (tuscan.nutrition.protein ?? -1.0) == 50.0
+        assert (tuscan.nutrition.vitamin_c is .None)
+        assert (tuscan.nutrition.vitamin_d ?? -1.0) == 1.0
+        assert (tuscan.nutrition.trans_fat ?? -1.0) == 0.0
+        assert lemon.id == "lemon-garlic-chicken"
+        assert lemon.servings == 6u64
+        assert lemon.marinate == 30u64
+        assert lemon.rest == 5u64
+        assert (lemon.nutrition.calories ?? -1.0) == 268.8
+        assert (lemon.nutrition.trans_fat ?? -1.0) == 0.02
+        assert book.shopping.len() == 0u64
+        assert book.checked.len() == 0u64
+    }
+}
+
+test "invalid recipes, shopping entries, duplicate ids and malformed JSON are rejected" {
+    provide { std.sys.Host } {
+        let seeds = model_starter_text()?
+
+        assert model_rejects("{not json")
+
+        let book = parse_book(seeds)?
+        book.recipes[0].link = "javascript:noop()"
+        assert model_rejects(std.json.encode(book))
+
+        let book = parse_book(seeds)?
+        book.recipes[0].servings = 0u64
+        assert model_rejects(std.json.encode(book))
+
+        let book = parse_book(seeds)?
+        book.recipes[0].nutrition.protein = .Some(-1.0)
+        assert model_rejects(std.json.encode(book))
+
+        let book = parse_book(seeds)?
+        book.recipes[1].id = book.recipes[0].id.clone()
+        assert model_rejects(std.json.encode(book))
+
+        let book = parse_book(seeds)?
+        book.shopping.insert("unknown", 2u64)
+        assert model_rejects(std.json.encode(book))
+
+        let book = parse_book(seeds)?
+        book.recipes[0].ingredients = Vec.new()
+        assert model_rejects(std.json.encode(book))
+
+        let book = parse_book(seeds)?
+        book.recipes[0].name = "   "
+        assert model_rejects(std.json.encode(book))
+
+        let book = parse_book(seeds)?
+        book.recipes[0].image = "data:image/gif;base64,AAAA"
+        assert model_rejects(std.json.encode(book))
+
+        let valid = parse_book(seeds)?
+        assert valid.recipes.len() == 2u64
+    }
+}
+
+test "valid edits trim text and keep optional nutrients" {
+    provide { std.sys.Host } {
+        let seeds = model_starter_text()?
+        let book = parse_book(seeds)?
+        book.recipes[0].name = "  New Name  "
+        book.recipes[0].ingredients = ["  1 cup rice  ", ""]
+        book.recipes[0].ingredients[1] = "  2 cups water  "
+        book.recipes[0].favorite = true
+        book.shopping.insert(book.recipes[0].id.clone(), 2u64)
+        let raw = std.json.encode(book)
+        let parsed = parse_book(raw)?
+        assert parsed.recipes[0].name == "New Name"
+        assert parsed.recipes[0].ingredients[0] == "1 cup rice"
+        assert parsed.recipes[0].ingredients[1] == "2 cups water"
+        assert parsed.recipes[0].favorite
+        assert (parsed.shopping.get(parsed.recipes[0].id) ?? 0u64) == 2u64
+    }
+}

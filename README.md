@@ -4,9 +4,9 @@ A personal recipe box for this computer. Open [Supper](http://127.0.0.1:4177/) o
 
 ## Run it
 
-Use Node 22.13 or newer. In the Recipes project, run `npm ci` on a fresh checkout, then `npm start`. In T3, the **Open recipes** script runs the same start command. If the app is already running, just open the link above.
+Use Node 22.13 or newer and [Blood](https://github.com/anomalyco/blood) 0.0.25 with `blood` on your PATH. In the Recipes project, run `npm ci` and `blood pkg fetch` on a fresh checkout, then `npm start`. `npm start` builds the frontend into `dist/`, compiles the Blood server to `bin/supper` and starts it. `npm run build` makes both builds without starting the server, and `npm run serve` starts an existing `bin/supper`. In T3, the **Open recipes** script runs the same start command. If the app is already running, just open the link above.
 
-The app is built with Preact, TypeScript and Vite. A Node server listens on the loopback interface. It stores recipes, photos you add, favorites, shopping quantities and shopping checkmarks in `.data/recipes.sqlite`. The database persists across server restarts and is ignored by Git. Stop the server before making a file backup. The two recipes in [server/starters.ts](server/starters.ts) are inserted only when the book is first created.
+The app is built with Preact, TypeScript and Vite. The local server is written in Blood (`server/*.blood`) and listens on the loopback interface only. It stores recipes, photos you add, favorites, shopping quantities and shopping checkmarks in `.data/recipes.sqlite`. The database persists across server restarts and is ignored by Git. Stop the server before making a file backup. The two recipes in [server/starters.json](server/starters.json) are inserted only when the book is first created. Existing databases created by the earlier Node server use the same `book` table and continue to work.
 
 A different port or data folder can be selected with `PORT` and `RECIPE_DATA_DIR`. There is no account, remote sync or automatic startup after a reboot.
 
@@ -36,4 +36,4 @@ npm test
 npm run test:ui
 ```
 
-The UI suite uses a fresh in-memory SQLite database for every test. It uses installed Chrome by default. Set `CHROME_CHANNEL=chromium` to use Playwright Chromium if available. The database and serving calculations are also tested separately without a browser.
+`npm run check` type-checks the frontend and tests with TypeScript and checks the Blood package. `npm test` runs the Blood unit tests for book validation, SQLite persistence and nutrition CSV export, then the Node tests for the frontend serving and shopping calculations. `npm run test:ui` builds the app and runs Playwright; every UI test starts its own `bin/supper` process with a fresh temporary SQLite data folder. The UI suite uses installed Chrome by default. Set `CHROME_CHANNEL=chromium` to use Playwright Chromium if available.

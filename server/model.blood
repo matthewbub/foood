@@ -1,0 +1,308 @@
+namespace supper
+
+/// A rejected request body. The message is safe to show in the app's save notice.
+@derive(std.Show)
+pub struct BookIssue {
+    pub message: str
+}
+
+@derive(std.Json, Eq, Show)
+@std.Json(deny_unknown_fields, rename_all: "camelCase")
+pub struct Nutrition {
+    @std.Json(omit_empty) pub calories: Option<f64>
+    @std.Json(omit_empty) pub protein: Option<f64>
+    @std.Json(omit_empty) pub carbs: Option<f64>
+    @std.Json(omit_empty) pub fat: Option<f64>
+    @std.Json(omit_empty) pub saturated_fat: Option<f64>
+    @std.Json(omit_empty) pub monounsaturated_fat: Option<f64>
+    @std.Json(omit_empty) pub polyunsaturated_fat: Option<f64>
+    @std.Json(omit_empty) pub trans_fat: Option<f64>
+    @std.Json(omit_empty) pub fiber: Option<f64>
+    @std.Json(omit_empty) pub sugar: Option<f64>
+    @std.Json(omit_empty) pub sodium: Option<f64>
+    @std.Json(omit_empty) pub cholesterol: Option<f64>
+    @std.Json(omit_empty) pub potassium: Option<f64>
+    @std.Json(omit_empty) pub calcium: Option<f64>
+    @std.Json(omit_empty) pub iron: Option<f64>
+    @std.Json(omit_empty) pub vitamin_a: Option<f64>
+    @std.Json(omit_empty) pub vitamin_c: Option<f64>
+    @std.Json(omit_empty) pub vitamin_d: Option<f64>
+}
+
+@derive(std.Json, Eq, Show)
+@std.Json(deny_unknown_fields, rename_all: "camelCase")
+pub struct Recipe {
+    pub id: str
+    pub name: str
+    pub source: str
+    pub author: str
+    pub link: str
+    pub description: str
+    pub image: str
+    pub photo_credit: str
+    pub servings: u64
+    pub prep: u64
+    pub cook: u64
+    pub marinate: u64
+    pub rest: u64
+    pub ingredients: Vec<str>
+    pub steps: Vec<str>
+    pub nutrition: Nutrition
+    pub note: str
+    pub favorite: bool
+}
+
+@derive(std.Json, Eq, Show)
+@std.Json(deny_unknown_fields)
+pub struct Book {
+    pub revision: u64
+    pub recipes: Vec<Recipe>
+    pub shopping: Map<str, u64>
+    pub checked: Vec<str>
+}
+
+@derive(std.Json)
+pub struct ErrorBody {
+    pub error: str
+}
+
+const MAX_REVISION: u64 = 9_000_000_000_000_000u64
+const MAX_RECIPES: u64 = 1000u64
+const MAX_INGREDIENT_LINES: u64 = 200u64
+const MAX_LINE_BYTES: u64 = 4000u64
+const MAX_IMAGE_BYTES: u64 = 600_000u64
+const MAX_CHECKED: u64 = 10_000u64
+const MAX_CHECKED_BYTES: u64 = 5000u64
+const MAX_NUTRIENT: f64 = 10_000_000.0f64
+
+fn issue(message: str) -> BookIssue {
+    BookIssue { message: message.clone() }
+}
+
+/// Decode and validate a complete book. Mirrors the old Zod schema: unknown
+/// keys, missing fields, duplicate ids, and out-of-range values are rejected.
+pub fn parse_book(raw: str) -> Book fails { BookIssue } {
+    let decoded = try {
+        std.json.decode<Book>(raw)?
+    } catch {
+        e => {
+            let message: str = "Invalid recipe book JSON: "
+            message.push(e.format_in(std.bytes.of_str(raw)))
+            fail issue(message)
+        },
+    }
+    validate_book(move decoded)?
+}
+
+pub fn validate_book(move book: Book) -> Book fails { BookIssue } {
+    if book.revision > MAX_REVISION {
+        fail issue("revision — Revision is out of range.")
+    }
+    if book.recipes.len() > MAX_RECIPES {
+        fail issue("recipes — A recipe book can hold at most 1,000 recipes.")
+    }
+    let ids: Map<str, bool> = Map.new()
+    let recipes: Vec<Recipe> = Vec.with_capacity(book.recipes.len())
+    for raw_recipe in move book.recipes {
+        let recipe = validate_recipe(move raw_recipe)?
+        if ids.contains(recipe.id) {
+            fail issue("recipes — Every recipe needs a unique id.")
+        }
+        ids.insert(recipe.id.clone(), true)
+        recipes.push(move recipe)
+    }
+    book.recipes = recipes
+
+    for id in book.shopping.keys_view() {
+        if !ids.contains(id) {
+            fail issue("shopping — The shopping list names a recipe that is not in the book.")
+        }
+        let count = book.shopping.get(id) ?? 0u64
+        if count < 1u64 || count > 999u64 {
+            fail issue("shopping — Servings to shop for must be whole numbers from 1 to 999.")
+        }
+    }
+
+    if book.checked.len() > MAX_CHECKED {
+        fail issue("checked — Too many checked shopping items.")
+    }
+    let checked: Vec<str> = Vec.with_capacity(book.checked.len())
+    for item in move book.checked {
+        if item.len() > MAX_CHECKED_BYTES {
+            fail issue("checked — A checked shopping item is too long.")
+        }
+        checked.push(move item)
+    }
+    book.checked = checked
+    book
+}
+
+fn validate_recipe(move recipe: Recipe) -> Recipe fails { BookIssue } {
+    if !valid_id(recipe.id) {
+        fail issue("id — Recipe ids use lowercase letters, digits and hyphens, up to 100 characters.")
+    }
+    recipe.name = recipe.name.trim().clone()
+    if recipe.name.len() == 0u64 || recipe.name.len() > 140u64 {
+        fail issue("name — A recipe name must be between 1 and 140 characters.")
+    }
+    if recipe.source.len() > 140u64 {
+        fail issue("source — Source is too long.")
+    }
+    if recipe.author.len() > 140u64 {
+        fail issue("author — Author is too long.")
+    }
+    if recipe.link.len() > 140u64 {
+        fail issue("link — Link is too long.")
+    }
+    if recipe.description.len() > 1500u64 {
+        fail issue("description — Description is too long.")
+    }
+    if recipe.note.len() > 4000u64 {
+        fail issue("note — Note is too long.")
+    }
+    if recipe.photo_credit.len() > 160u64 {
+        fail issue("photoCredit — Photo credit is too long.")
+    }
+    if recipe.link.len() > 0u64 && !http_url(recipe.link) {
+        fail issue("link — Link must be an http or https address.")
+    }
+    if !valid_image(recipe.image) {
+        fail issue("image — Image must be empty, one of the starter photos, or a small JPEG, PNG or WebP data URL.")
+    }
+    if recipe.servings < 1u64 || recipe.servings > 999u64 {
+        fail issue("servings — Servings must be a whole number from 1 to 999.")
+    }
+    if recipe.prep > 10_080u64 {
+        fail issue("prep — Prep time is out of range.")
+    }
+    if recipe.cook > 10_080u64 {
+        fail issue("cook — Cook time is out of range.")
+    }
+    if recipe.marinate > 10_080u64 {
+        fail issue("marinate — Marinate time is out of range.")
+    }
+    if recipe.rest > 10_080u64 {
+        fail issue("rest — Rest time is out of range.")
+    }
+
+    if recipe.ingredients.len() < 1u64 || recipe.ingredients.len() > MAX_INGREDIENT_LINES {
+        fail issue("ingredients — Add between 1 and 200 ingredients.")
+    }
+    let ingredients: Vec<str> = Vec.with_capacity(recipe.ingredients.len())
+    for raw_line in recipe.ingredients {
+        let line = raw_line.trim().clone()
+        if line.len() == 0u64 || line.len() > MAX_LINE_BYTES {
+            fail issue("ingredients — Each ingredient must be between 1 and 4,000 characters.")
+        }
+        ingredients.push(move line)
+    }
+    recipe.ingredients = ingredients
+
+    if recipe.steps.len() < 1u64 || recipe.steps.len() > MAX_INGREDIENT_LINES {
+        fail issue("steps — Add between 1 and 200 steps.")
+    }
+    let steps: Vec<str> = Vec.with_capacity(recipe.steps.len())
+    for raw_step in recipe.steps {
+        let step = raw_step.trim().clone()
+        if step.len() == 0u64 || step.len() > MAX_LINE_BYTES {
+            fail issue("steps — Each step must be between 1 and 4,000 characters.")
+        }
+        steps.push(move step)
+    }
+    recipe.steps = steps
+
+    recipe.nutrition = validate_nutrition(move recipe.nutrition)?
+    recipe
+}
+
+fn validate_nutrition(move nutrition: Nutrition) -> Nutrition fails { BookIssue } {
+    check_nutrient(nutrition.calories, "calories")?
+    check_nutrient(nutrition.protein, "protein")?
+    check_nutrient(nutrition.carbs, "carbs")?
+    check_nutrient(nutrition.fat, "fat")?
+    check_nutrient(nutrition.saturated_fat, "saturatedFat")?
+    check_nutrient(nutrition.monounsaturated_fat, "monounsaturatedFat")?
+    check_nutrient(nutrition.polyunsaturated_fat, "polyunsaturatedFat")?
+    check_nutrient(nutrition.trans_fat, "transFat")?
+    check_nutrient(nutrition.fiber, "fiber")?
+    check_nutrient(nutrition.sugar, "sugar")?
+    check_nutrient(nutrition.sodium, "sodium")?
+    check_nutrient(nutrition.cholesterol, "cholesterol")?
+    check_nutrient(nutrition.potassium, "potassium")?
+    check_nutrient(nutrition.calcium, "calcium")?
+    check_nutrient(nutrition.iron, "iron")?
+    check_nutrient(nutrition.vitamin_a, "vitaminA")?
+    check_nutrient(nutrition.vitamin_c, "vitaminC")?
+    check_nutrient(nutrition.vitamin_d, "vitaminD")?
+    nutrition
+}
+
+fn check_nutrient(value: Option<f64>, name: str) fails { BookIssue } {
+    if value is .Some(amount) {
+        if !(amount >= 0.0f64 && amount <= MAX_NUTRIENT) {
+            fail issue("nutrition.$name — Nutrients must be numbers from 0 to 10,000,000.")
+        }
+    }
+}
+
+fn is_lower(c: u8) -> bool { c >= 'a' && c <= 'z' }
+fn is_digit(c: u8) -> bool { c >= '0' && c <= '9' }
+
+pub fn valid_id(value: str) -> bool {
+    if value.len() == 0u64 || value.len() > 100u64 { return false }
+    let first = value.byte(0u64)
+    if !(is_lower(first) || is_digit(first)) { return false }
+    for i in 1u64..value.len() {
+        let c = value.byte(i)
+        if !(is_lower(c) || is_digit(c) || c == '-') { return false }
+    }
+    true
+}
+
+fn http_url(value: str) -> bool {
+    let rest = if value.starts_with("https://") {
+        value[8u64..value.len()]
+    } else if value.starts_with("http://") {
+        value[7u64..value.len()]
+    } else {
+        return false
+    }
+    if rest.len() == 0u64 || rest.byte(0u64) == '/' { return false }
+    for i in 0..rest.len() {
+        let c = rest.byte(i)
+        if c <= 0x20u8 || c == 0x7Fu8 { return false }
+    }
+    true
+}
+
+fn base64_char(c: u8) -> bool {
+    is_lower(c) || (c >= 'A' && c <= 'Z') || is_digit(c) || c == '+' || c == '/' || c == '='
+}
+
+fn valid_image(value: str) -> bool {
+    if value.len() == 0u64 { return true }
+    if value == "/photos/tuscan.jpg" || value == "/photos/lemon.jpg" { return true }
+    if value.len() > MAX_IMAGE_BYTES { return false }
+    let prefix: str = if value.starts_with("data:image/jpeg;base64,") {
+        "data:image/jpeg;base64,"
+    } else if value.starts_with("data:image/webp;base64,") {
+        "data:image/webp;base64,"
+    } else if value.starts_with("data:image/png;base64,") {
+        "data:image/png;base64,"
+    } else {
+        return false
+    }
+    let start = prefix.len()
+    if value.len() <= start { return false }
+    for i in start..value.len() {
+        if !base64_char(value.byte(i)) { return false }
+    }
+    true
+}
+
+pub fn starter_book(starter_recipes_json: str) -> str {
+    let book: str = "{\"revision\":0,\"recipes\":"
+    book.push(starter_recipes_json)
+    book.push(",\"shopping\":{},\"checked\":[]}")
+    book
+}

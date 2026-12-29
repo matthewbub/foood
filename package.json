@@ -8,11 +8,14 @@
     "node": ">=22.13.0"
   },
   "scripts": {
-    "build": "vite build",
-    "start": "npm run build && node --experimental-strip-types server/main.ts",
-    "serve": "node --experimental-strip-types server/main.ts",
-    "test": "node --experimental-strip-types --test test/*.test.ts",
-    "check": "tsc --noEmit",
+    "build": "npm run build:app && npm run build:server",
+    "build:app": "vite build",
+    "build:server": "mkdir -p bin && blood build supper.main -o bin/supper",
+    "start": "npm run build && ./bin/supper",
+    "serve": "./bin/supper",
+    "test": "blood test && node --experimental-strip-types --test test/*.test.ts",
+    "test:server": "blood test",
+    "check": "tsc --noEmit && blood check",
     "pretest:ui": "npm run build",
     "test:ui": "playwright test"
   },
@@ -20,8 +23,7 @@
     "@fontsource-variable/dm-sans": "^6.0.1",
     "@fontsource-variable/newsreader": "^6.0.2",
     "lucide-preact": "^1.96.0",
-    "preact": "^10.29.8",
-    "zod": "^4.6.7"
+    "preact": "^10.29.8"
   },
   "devDependencies": {
     "@playwright/test": "1.61",

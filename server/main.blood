@@ -1,0 +1,75 @@
+namespace supper
+
+const DEFAULT_PORT: u64 = 4177u64
+
+fn port_line(prefix: str, port: u64, suffix: str) -> str {
+    let message: str = prefix.clone()
+    message.push(std.text.show(port))
+    message.push(suffix)
+    message
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        try {
+            let port_value: u64 = match std.sys.Env.var_non_empty("PORT") {
+                .Some(raw) => std.num.parse_u64(raw.trim()) catch {
+                    _ => {
+                        std.sys.Stdio.eprintln("PORT must be a whole number from 1 to 65535.")
+                        return 1u8
+                    },
+                },
+                .None => DEFAULT_PORT,
+            }
+            if port_value < 1u64 || port_value > 65535u64 {
+                std.sys.Stdio.eprintln("PORT must be a whole number from 1 to 65535.")
+                return 1u8
+            }
+            let port = port_value.to_u16()
+            let data_dir = std.sys.Env.var_non_empty("RECIPE_DATA_DIR") ?? ".data"
+            let database = std.path.join(data_dir, "recipes.sqlite")
+            let starters = std.sys.Fs.read_text("server/starters.json") catch {
+                _ => {
+                    std.sys.Stdio.eprintln("Could not read server/starters.json. Run Supper from the project folder.")
+                    return 1u8
+                },
+            }
+            init(database, starter_book(starters)) catch {
+                _ => {
+                    std.sys.Stdio.eprintln("Could not open the recipe book in RECIPE_DATA_DIR.")
+                    return 1u8
+                },
+            }
+            let listener = http.listen(port) catch {
+                _ => {
+                    std.sys.Stdio.eprintln(port_line("Could not listen on 127.0.0.1:", port_value, ". If Supper is running, open that address."))
+                    return 1u8
+                },
+            }
+            defer { std.sys.Net.close(move listener) ?? () }
+            let signals = std.sys.Signals.open([.Int, .Term]) catch {
+                _ => {
+                    std.sys.Stdio.eprintln("Could not install signal handlers.")
+                    return 1u8
+                },
+            }
+            defer signals.close() ?? ()
+            let open: str = port_line("Supper is open at http://127.0.0.1:", port_value, "\n")
+            std.sys.Stdio.write_out(open)?
+            provide { App(port, "dist", database) } {
+                http.serve_on_signals(
+                    listener,
+                    signals,
+                    http.ServeOptions { config: http.Config { max_body: MAX_REQUEST_BYTES } },
+                    { _ => .Continue },
+                )?
+            }
+            0u8
+        } catch {
+            _ => {
+                std.sys.Stdio.eprintln("Supper could not start.")
+                1u8
+            },
+        }
+    }
+}

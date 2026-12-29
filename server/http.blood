@@ -1,0 +1,202 @@
+namespace supper
+
+@derive(std.Json, Copy)
+struct RevisionBody {
+    pub revision: u64
+}
+
+const CSP: str = "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
+const MAX_BODY_BYTES: u64 = 16_777_216u64
+pub const MAX_REQUEST_BYTES: u64 = 16_777_216u64 + 1_048_576u64
+const STATIC_LIMIT_BYTES: u64 = 16_777_216u64
+
+fn add_headers(move response: http.Response) -> http.Response {
+    let res = response.with_header("X-Content-Type-Options", "nosniff")
+    let res = res.with_header("Cache-Control", "no-store")
+    res.with_header("Content-Security-Policy", CSP)
+}
+
+fn json_error(status: u16, message: str) -> http.Response {
+    let res = http.Response.json(status, ErrorBody { error: message.clone() })
+    add_headers(res.with_content_type("application/json; charset=utf-8"))
+}
+
+fn json_body(status: u16, body: str) -> http.Response {
+    let res = http.Response.bytes(status, std.bytes.of_str(body))
+    add_headers(res.with_content_type("application/json; charset=utf-8"))
+}
+
+fn store_failure() -> http.Response {
+    json_error(500u16, "Could not read or save the recipe book.")
+}
+
+fn content_type_is_json(req: http.Request) -> bool {
+    let header = req.header("content-type") ?? ""
+    let parts = header.split(";")
+    (parts.get(0) ?? "") == "application/json"
+}
+
+fn word_char(c: u8) -> bool {
+    (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' || c == '.' || c == '-'
+}
+
+fn allowed_extension(rest: str) -> bool {
+    rest.ends_with(".html") || rest.ends_with(".js") || rest.ends_with(".css") ||
+    rest.ends_with(".svg") || rest.ends_with(".jpg") || rest.ends_with(".woff2") ||
+    rest.ends_with(".pdf")
+}
+
+fn static_allowed(path: str) -> bool {
+    if path == "/index.html" || path == "/tomato.svg" || path == "/basket.svg" {
+        return true
+    }
+    let rest: str = if path.starts_with("/assets/") {
+        path[8u64..path.len()]
+    } else if path.starts_with("/photos/") {
+        path[8u64..path.len()]
+    } else {
+        return false
+    }
+    if rest.len() == 0u64 || !allowed_extension(rest) {
+        return false
+    }
+    for i in 0..rest.len() {
+        if !word_char(rest.byte(i)) {
+            return false
+        }
+    }
+    true
+}
+
+fn serve_static(req: http.Request, assets: str, path: str) -> http.Response needs { std.sys.Fs } {
+    let file_path: str = if path == "/" { "/index.html" } else { path }
+    if !static_allowed(file_path) {
+        return json_error(404u16, "Not found.")
+    }
+    let options = http.FileOptions {
+        cache_control: .None,
+        symlinks: http.SymlinkPolicy.Forbid,
+        redirect_trailing_slash: false,
+        max_buffered_bytes: STATIC_LIMIT_BYTES,
+        nosniff: false,
+        sniff_content_type: true,
+    }
+    let served = http.serve_file(std.path.OsPath.from_str(assets), file_path, req, options)
+    if served.status == 404u16 {
+        return json_error(404u16, "Could not open the app file. Run npm start to rebuild.")
+    }
+    add_headers(served)
+}
+
+fn save_book(database: str, mut req: http.Request, host: str) -> http.Response needs { std.sys.Fs } {
+    if req.header("origin") is .Some(origin) {
+        if origin != "http://$host" {
+            return json_error(403u16, "The recipe book only accepts changes from this app.")
+        }
+    }
+    if !content_type_is_json(req) {
+        return json_error(415u16, "Expected JSON.")
+    }
+    if req.header("content-length") is .Some(length_text) {
+        let declared = std.num.parse_u64(length_text.trim()) ?? 0u64
+        if declared > MAX_BODY_BYTES {
+            return json_error(413u16, "Book too large to save. Try removing a photo.")
+        }
+    }
+    let raw = try {
+        std.bytes.to_str(req.body_bytes())?
+    } catch {
+        _ => return json_error(400u16, "Expected JSON."),
+    }
+    if raw.len() > MAX_BODY_BYTES {
+        return json_error(413u16, "Book too large to save. Try removing a photo.")
+    }
+    let book = try {
+        parse_book(raw)?
+    } catch {
+        e => return json_error(400u16, e.message.clone()),
+    }
+    let expected = book.revision
+    let next = book
+    next.revision = expected + 1u64
+    let encoded = std.json.encode(next)
+    let saved = try {
+        write_raw(database, expected, encoded)?
+    } catch {
+        _ => return store_failure(),
+    }
+    match saved {
+        .Some(revision) => json_body(200u16, std.json.encode(RevisionBody { revision })),
+        .None => json_error(409u16, "The book changed in another tab. Reload before editing again."),
+    }
+}
+
+fn get_book(database: str) -> http.Response needs { std.sys.Fs } {
+    let raw = try {
+        read_raw(database)?
+    } catch {
+        _ => return store_failure(),
+    }
+    json_body(200u16, raw)
+}
+
+fn get_csv(database: str) -> http.Response needs { std.sys.Fs } {
+    let raw = try {
+        read_raw(database)?
+    } catch {
+        _ => return store_failure(),
+    }
+    let book = try {
+        parse_book(raw)?
+    } catch {
+        _ => return store_failure(),
+    }
+    let csv = nutrition_csv(book)
+    let res = http.Response.bytes(200u16, std.bytes.of_str(csv))
+    let res = res.with_content_type("text/csv; charset=utf-8")
+    let res = res.with_header("Content-Disposition", "attachment; filename=\"recipe-nutrition.csv\"")
+    add_headers(res)
+}
+
+/// The local recipe server. It binds loopback only, checks Host (and Origin on
+/// saves), and exposes the same five routes and storage format as before.
+pub layer App(port: u16, assets: str, database: str): http.App needs { std.sys.Fs } {
+    fn routes(mut b: http.RouterBuilder) fails { http.RouteConflict } {
+        b.add(http.Method.Get, "/*path", 0u32)?
+        b.add(http.Method.Head, "/*path", 1u32)?
+        b.add(http.Method.Post, "/*path", 2u32)?
+        b.add(http.Method.Put, "/*path", 3u32)?
+        b.add(http.Method.Delete, "/*path", 4u32)?
+        b.add(http.Method.Patch, "/*path", 5u32)?
+        b.add(http.Method.Options, "/*path", 6u32)?
+        b.add(http.Method.Connect, "/*path", 7u32)?
+        b.add(http.Method.Trace, "/*path", 8u32)?
+        b.add(http.Method.Query, "/*path", 9u32)?
+    }
+
+    fn handle(mut req: http.Request) -> http.Response {
+        let host = req.header("host") ?? ""
+        if host != "127.0.0.1:$port" && host != "localhost:$port" {
+            return json_error(403u16, "Use the local address for this recipe book.")
+        }
+        let path = std.bytes.to_str(req.path()) ?? ""
+        let method = req.method()
+
+        if path == "/api/book" {
+            if method == http.Method.Put {
+                return save_book(database, mut req, host)
+            }
+        }
+
+        if method != http.Method.Get && method != http.Method.Head {
+            return json_error(405u16, "Unsupported method.")
+        }
+        if path == "/api/book" {
+            return get_book(database)
+        }
+        if path == "/api/nutrition.csv" {
+            return get_csv(database)
+        }
+        serve_static(req, assets, path)
+    }
+}
