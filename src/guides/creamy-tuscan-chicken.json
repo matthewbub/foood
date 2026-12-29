@@ -1,17 +1,18 @@
 {
   "title": "Creamy Tuscan Chicken",
+  "guideTitle": "Prep & cooking guide",
   "servings": 4,
-  "time": "About 40 min",
-  "oven": "400°F",
+  "time": "45 min",
+  "method": "One skillet",
   "ingredients": [
     {
       "heading": "Chicken & seasoning",
       "items": [
-        "4 boneless, skinless chicken breasts, 6 to 8 oz each",
-        "1 tbsp olive oil",
-        "1 tsp dried oregano",
+        "4 boneless, skinless chicken breasts (1½ to 2 lb total)",
+        "1 tbsp extra virgin olive oil",
         "1 tsp kosher salt or ¾ tsp table salt",
-        "½ tsp black pepper"
+        "½ tsp black pepper",
+        "1 tsp dried oregano"
       ]
     },
     {
@@ -22,47 +23,48 @@
         "1½ cups cherry tomatoes",
         "3 cups baby spinach",
         "½ cup heavy cream",
-        "½ oz (14 g) finely grated Parmesan",
+        "1 to 2 tbsp shaker Parmesan or ½ oz (14 g) grated Parmesan",
         "1 lemon"
       ]
     }
   ],
-  "sections": [
+  "prep": [
+    "Mince the garlic. Halve the tomatoes. Leave the spinach whole. Cut the lemon into wedges.",
+    "Measure out the oil, butter, cream and Parmesan.",
+    "Pat the chicken dry. If the breasts are very thick, flatten them to an even thickness.",
+    "Mix the salt, pepper and oregano. Sprinkle evenly over both sides of all four breasts. Wash your hands and clean anything that touched raw chicken.",
+    "Serving with rice? Start it now."
+  ],
+  "steps": [
     {
-      "heading": "Prep",
-      "steps": [
-        "Heat the oven to 400°F. Line a rimmed sheet pan with parchment.",
-        "Halve the tomatoes. Peel the garlic and chop it into tiny pieces. Cut the lemon into wedges. Measure the butter, spinach, cream and cheese.",
-        "Pat the chicken dry. Between sheets of parchment, pound the thick ends to ¾ inch with a rolling pin. Mix the salt, pepper and oregano. Season both sides of all four breasts."
-      ]
+      "label": "Cook the chicken.",
+      "text": "Heat 1 tbsp olive oil in a large skillet over medium heat. Cook the chicken about 8 minutes per side, until the thickest part of each breast reaches 165°F. Transfer to a clean plate."
     },
     {
-      "heading": "Bake the chicken",
-      "steps": [
-        "Space the breasts apart on the pan and drizzle with oil. Wash your hands and clean the work area. Bake uncovered on the middle rack for 20 to 22 minutes.",
-        "At 10 minutes, start the sauce below. At 18 minutes, check each breast with a thermometer. Remove each at 165°F in the thickest part. Rest for 5 minutes."
-      ]
+      "label": "Cook the garlic.",
+      "text": "Melt 3 tbsp butter in the same skillet. Stir in the 3 minced garlic cloves for 30 to 60 seconds."
     },
     {
-      "heading": "Make the sauce",
-      "steps": [
-        "Melt the butter in a large skillet over medium heat. Stir in the garlic for 30 to 60 seconds.",
-        "Add the tomatoes. Cook about 5 minutes, until soft. Stir in the spinach for 2 to 3 minutes, until wilted.",
-        "Add the cream. Simmer on low for 3 minutes. Turn off the heat and stir in the Parmesan a little at a time. Taste before adding more salt.",
-        "Spoon the sauce over the chicken. Squeeze a little lemon over each plate just before serving."
-      ]
+      "label": "Add the vegetables.",
+      "text": "Cook 1½ cups halved cherry tomatoes for 5 minutes. Add 3 cups spinach and stir for about 2 minutes, until wilted."
+    },
+    {
+      "label": "Make the sauce.",
+      "text": "Pour in ½ cup heavy cream. Simmer on low for 3 minutes. Turn off the heat and stir in the Parmesan gradually. For shaker Parmesan, start with 1 tbsp."
+    },
+    {
+      "label": "Finish.",
+      "text": "Taste the sauce and adjust the salt and pepper. Return the chicken to the skillet and coat it in the sauce. Plate the chicken, then squeeze a little lemon over each serving."
     }
   ],
-  "shaker": "Using shaker Parmesan? Start with 1 tbsp for the whole pan. Taste and add more if needed.",
-  "skillet": "Skip the oven. Sear in oil over medium heat, about 8 minutes per side, to 165°F. Set aside. Make the sauce in that pan, then warm the chicken in it for 5 to 7 minutes.",
+  "tip": {
+    "heading": "How to mince garlic",
+    "text": "Gently crush each clove with the flat side of a knife. Peel it, trim the hard end and slice thinly. Chop the slices into pieces smaller than grains of rice."
+  },
   "sources": [
     {
       "label": "Delish",
       "href": "https://www.delish.com/cooking/recipe-ideas/a19636089/creamy-tuscan-chicken-recipe/"
-    },
-    {
-      "label": "Natasha’s Kitchen",
-      "href": "https://natashaskitchen.com/baked-chicken-breast/"
     },
     {
       "label": "FoodSafety.gov",

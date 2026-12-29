@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks'
-import { ArrowLeft, ArrowUpRight, Check, Clock3, Download, Thermometer, UsersRound } from 'lucide-preact'
+import { ArrowLeft, ArrowUpRight, Check, Clock3, CookingPot, Download, UsersRound } from 'lucide-preact'
 import type { Recipe } from './model.ts'
 import { Photo, plural, recipeUrl } from './ui.tsx'
 import tuscan from './guides/creamy-tuscan-chicken.json'
@@ -12,18 +12,17 @@ export const guides = new Map<string, Guide>([
   ['creamy-tuscan-chicken', { ...tuscan, pdf: tuscanPdf }],
 ])
 
-function Step({ number, text }: { number: number, text: string }) {
+function Step({ number, label, text }: { number: number, label: string, text: string }) {
   const [done, setDone] = useState(false)
   return <li>
     <button class="step-text" aria-pressed={done} onClick={() => setDone(!done)}>
       <span class="step-index">{done ? <Check size={18}/> : number}</span>
-      <span>{text}</span>
+      <span><strong>{label}</strong> {text}</span>
     </button>
   </li>
 }
 
 export function RecipeGuide({ recipe, guide }: { recipe: Recipe, guide: Guide }) {
-  let number = 0
   return <main class="page guide">
     <div class="page-tools">
       <a class="back" href={recipeUrl(recipe)}><ArrowLeft size={18}/>Back to recipe</a>
@@ -31,12 +30,12 @@ export function RecipeGuide({ recipe, guide }: { recipe: Recipe, guide: Guide })
     </div>
     <header class="guide-heading">
       <div>
-        <p class="byline">Prep &amp; baking guide</p>
+        <p class="byline">{guide.guideTitle}</p>
         <h1>{guide.title}</h1>
         <div class="metadata">
           <span><UsersRound/>{plural(guide.servings)}</span>
           <span><Clock3/>{guide.time}</span>
-          <span><Thermometer/>Oven at {guide.oven}</span>
+          <span><CookingPot/>{guide.method}</span>
         </div>
       </div>
       <Photo recipe={recipe}/>
@@ -52,23 +51,30 @@ export function RecipeGuide({ recipe, guide }: { recipe: Recipe, guide: Guide })
             </li>)}
           </ul>
         </div>)}
-        <p class="guide-tip">{guide.shaker}</p>
+        <aside class="note">
+          <h3>{guide.tip.heading}</h3>
+          <p>{guide.tip.text}</p>
+        </aside>
       </section>
       <div class="method">
-        {guide.sections.map(group => <section key={group.heading}>
-          <h2>{group.heading}</h2>
-          <ol start={number + 1}>
-            {group.steps.map(text => <Step key={text} number={++number} text={text}/>)}
+        <section>
+          <h2>Prep before cooking</h2>
+          <ul class="guide-prep">
+            {guide.prep.map(item => <li key={item}>
+              <label class="tick"><input type="checkbox"/><span>{item}</span></label>
+            </li>)}
+          </ul>
+        </section>
+        <section>
+          <h2>Cook in one pan</h2>
+          <ol>
+            {guide.steps.map((step, index) => <Step key={step.label} number={index + 1} {...step}/>)}
           </ol>
-        </section>)}
-        <aside class="note">
-          <h3>Skillet option</h3>
-          <p>{guide.skillet}</p>
-        </aside>
+        </section>
       </div>
     </div>
     <footer class="recipe-footer">
-      <div class="guide-sources">Oven adaptation based on
+      <div class="guide-sources">Sources
         {guide.sources.map(source => <a key={source.href} href={source.href} target="_blank" rel="noreferrer">
           {source.label}<ArrowUpRight size={14}/>
         </a>)}

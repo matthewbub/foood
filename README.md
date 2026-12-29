@@ -12,7 +12,7 @@ A different port or data folder can be selected with `PORT` and `RECIPE_DATA_DIR
 
 ## Cook and shop
 
-- Open [Creamy Tuscan Chicken’s prep and baking guide](http://127.0.0.1:4177/#/recipe/creamy-tuscan-chicken/guide) for a four-serving oven adaptation with a one-page PDF. The main recipe keeps the original skillet method. Adjusting the shopping list leaves the guide quantities unchanged.
+- Open [Creamy Tuscan Chicken’s prep and cooking guide](http://127.0.0.1:4177/#/recipe/creamy-tuscan-chicken/guide) for the four-serving skillet recipe, prep checklist and five cooking steps. The one-page PDF follows the same steps. The original Delish method is separate, and changing shopping quantities leaves the guide unchanged.
 - Open a recipe and change **Ingredients** to make a smaller batch. The per-serving nutrition stays constant. Checks beside ingredients and steps are temporary cooking aids.
 - Choose **Shop both recipes → One serving each** to try both dishes. Adjust either serving count before saving. Matching ingredients are combined. Changing a quantity reopens the corresponding shopping item.
 - When adding recipes, put one ingredient per line. A leading amount such as `1 1/2 cups`, `½ tsp` or `2 lb` scales with the batch. Put preparation notes after a comma. Unmeasured lines and unrecognized ranges stay as written. Check free-form ingredient text when scaling.

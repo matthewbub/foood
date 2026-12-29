@@ -63,7 +63,7 @@ export function RecipePage({ recipe, library }: { recipe: Recipe, library: Libra
         </button>
         {guide && <a class="guide-link" href={recipeUrl(recipe) + '/guide'}>
           <FileText size={21}/>
-          <span>Prep &amp; baking guide<small>Oven adaptation · {plural(guide.servings)} · Printable PDF</small></span>
+          <span>{guide.guideTitle}<small>{guide.method} · {plural(guide.servings)} · Printable PDF</small></span>
           <ChevronRight size={17}/>
         </a>}
       </div>
@@ -94,7 +94,7 @@ export function RecipePage({ recipe, library }: { recipe: Recipe, library: Libra
       </section>
       <section class="method">
         <div class="spread">
-          <h2>Method</h2>
+          <h2>{guide && recipe.source ? recipe.source + ' method' : 'Method'}</h2>
           {!!done.length && <button class="text-button" onClick={() => setDone([])}>Reset checks</button>}
         </div>
         <ol>

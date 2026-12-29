@@ -88,7 +88,7 @@ function App() {
   const recipe = book?.recipes.find(r => route === recipeUrl(r) || route === recipeUrl(r) + '/guide')
   const guide = recipe && route.endsWith('/guide') ? guides.get(recipe.id) : undefined
   useEffect(() => {
-    const title = guide ? guide.title + ' · Prep & baking guide' : recipe?.name
+    const title = guide ? guide.title + ' · ' + guide.guideTitle : recipe?.name
     document.title = (title || (shopping ? 'Shopping list' : 'Recipe box')) + ' · Supper'
   }, [recipe?.name, guide, shopping])
 
