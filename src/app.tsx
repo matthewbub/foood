@@ -3,11 +3,12 @@ import { useEffect, useRef, useState } from 'preact/hooks'
 import { BookOpen, Plus, ShoppingBasket } from 'lucide-preact'
 import type { Book, Recipe } from './model.ts'
 import { groceries } from './ingredients.ts'
-import type { Library } from './ui.tsx'
+import { type Library, recipeUrl } from './ui.tsx'
 import { RecipeBox } from './Library.tsx'
 import { NutritionPanel } from './Nutrition.tsx'
 import { Editor } from './Editor.tsx'
 import { RecipePage } from './RecipePage.tsx'
+import { guides, RecipeGuide } from './RecipeGuide.tsx'
 import { PlanDialog, Shopping } from './Shopping.tsx'
 import './styles.css'
 
@@ -84,10 +85,12 @@ function App() {
   }
 
   const shopping = route === '#/shopping'
-  const recipe = book?.recipes.find(r => route === '#/recipe/' + r.id)
+  const recipe = book?.recipes.find(r => route === recipeUrl(r) || route === recipeUrl(r) + '/guide')
+  const guide = recipe && route.endsWith('/guide') ? guides.get(recipe.id) : undefined
   useEffect(() => {
-    document.title = (recipe?.name || (shopping ? 'Shopping list' : 'Recipe box')) + ' · Supper'
-  }, [recipe?.name, shopping])
+    const title = guide ? guide.title + ' · Prep & baking guide' : recipe?.name
+    document.title = (title || (shopping ? 'Shopping list' : 'Recipe box')) + ' · Supper'
+  }, [recipe?.name, guide, shopping])
 
   if (!book) return <main class="page status" role="status">{error || 'Opening your recipe box…'}
     {error && <button class="button outline" onClick={() => location.reload()}>Try again</button>}
@@ -116,6 +119,7 @@ function App() {
     </header>
     {error && <div class="page error" role="alert">{error} <button class="text-button" onClick={() => location.reload()}>Reload</button></div>}
     {shopping ? <Shopping library={library} plan={plan} error={error}/>
+      : recipe && guide ? <RecipeGuide key={recipe.id} recipe={recipe} guide={guide}/>
       : recipe ? <RecipePage key={recipe.id + recipe.servings} recipe={recipe} library={library}/>
       : <RecipeBox library={library} plan={plan}/>}
     {modal?.kind === 'nutrition' && <NutritionPanel recipe={modal.recipe} count={modal.servings} close={close}/>}

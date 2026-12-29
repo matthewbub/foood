@@ -7,7 +7,7 @@ import { bookSchema, openBook } from './storage.ts'
 const types = new Map([
   ['.html', 'text/html; charset=utf-8'], ['.js', 'text/javascript; charset=utf-8'],
   ['.css', 'text/css; charset=utf-8'], ['.svg', 'image/svg+xml'],
-  ['.jpg', 'image/jpeg'], ['.woff2', 'font/woff2'],
+  ['.jpg', 'image/jpeg'], ['.woff2', 'font/woff2'], ['.pdf', 'application/pdf'],
 ])
 const maxBytes = 16 * 1024 * 1024
 

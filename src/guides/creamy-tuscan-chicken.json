@@ -1,0 +1,73 @@
+{
+  "title": "Creamy Tuscan Chicken",
+  "servings": 4,
+  "time": "About 40 min",
+  "oven": "400°F",
+  "ingredients": [
+    {
+      "heading": "Chicken & seasoning",
+      "items": [
+        "4 boneless, skinless chicken breasts, 6 to 8 oz each",
+        "1 tbsp olive oil",
+        "1 tsp dried oregano",
+        "1 tsp kosher salt or ¾ tsp table salt",
+        "½ tsp black pepper"
+      ]
+    },
+    {
+      "heading": "Sauce & finish",
+      "items": [
+        "3 tbsp unsalted butter",
+        "3 garlic cloves",
+        "1½ cups cherry tomatoes",
+        "3 cups baby spinach",
+        "½ cup heavy cream",
+        "½ oz (14 g) finely grated Parmesan",
+        "1 lemon"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "heading": "Prep",
+      "steps": [
+        "Heat the oven to 400°F. Line a rimmed sheet pan with parchment.",
+        "Halve the tomatoes. Peel the garlic and chop it into tiny pieces. Cut the lemon into wedges. Measure the butter, spinach, cream and cheese.",
+        "Pat the chicken dry. Between sheets of parchment, pound the thick ends to ¾ inch with a rolling pin. Mix the salt, pepper and oregano. Season both sides of all four breasts."
+      ]
+    },
+    {
+      "heading": "Bake the chicken",
+      "steps": [
+        "Space the breasts apart on the pan and drizzle with oil. Wash your hands and clean the work area. Bake uncovered on the middle rack for 20 to 22 minutes.",
+        "At 10 minutes, start the sauce below. At 18 minutes, check each breast with a thermometer. Remove each at 165°F in the thickest part. Rest for 5 minutes."
+      ]
+    },
+    {
+      "heading": "Make the sauce",
+      "steps": [
+        "Melt the butter in a large skillet over medium heat. Stir in the garlic for 30 to 60 seconds.",
+        "Add the tomatoes. Cook about 5 minutes, until soft. Stir in the spinach for 2 to 3 minutes, until wilted.",
+        "Add the cream. Simmer on low for 3 minutes. Turn off the heat and stir in the Parmesan a little at a time. Taste before adding more salt.",
+        "Spoon the sauce over the chicken. Squeeze a little lemon over each plate just before serving."
+      ]
+    }
+  ],
+  "shaker": "Using shaker Parmesan? Start with 1 tbsp for the whole pan. Taste and add more if needed.",
+  "skillet": "Skip the oven. Sear in oil over medium heat, about 8 minutes per side, to 165°F. Set aside. Make the sauce in that pan, then warm the chicken in it for 5 to 7 minutes.",
+  "sources": [
+    {
+      "label": "Delish",
+      "href": "https://www.delish.com/cooking/recipe-ideas/a19636089/creamy-tuscan-chicken-recipe/"
+    },
+    {
+      "label": "Natasha’s Kitchen",
+      "href": "https://natashaskitchen.com/baked-chicken-breast/"
+    },
+    {
+      "label": "FoodSafety.gov",
+      "href": "https://www.foodsafety.gov/food-safety-charts/safe-minimum-internal-temperatures"
+    }
+  ],
+  "photo": "Bryan Gardner / Delish"
+}

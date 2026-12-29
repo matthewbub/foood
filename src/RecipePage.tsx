@@ -1,12 +1,14 @@
 import { useState } from 'preact/hooks'
-import { ArrowLeft, ArrowUpRight, Check, ChevronRight, Clock3, Pencil, Printer, ShoppingBasket, UsersRound } from 'lucide-preact'
+import { ArrowLeft, ArrowUpRight, Check, ChevronRight, Clock3, FileText, Pencil, Printer, ShoppingBasket, UsersRound } from 'lucide-preact'
 import { duration, totalTime, type Recipe } from './model.ts'
 import { scaleLine, updateList } from './ingredients.ts'
 import { Macros } from './Nutrition.tsx'
-import { Favorite, type Library, Photo, plural, Source, Stepper } from './ui.tsx'
+import { Favorite, type Library, Photo, plural, recipeUrl, Source, Stepper } from './ui.tsx'
+import { guides } from './RecipeGuide.tsx'
 
 export function RecipePage({ recipe, library }: { recipe: Recipe, library: Library }) {
   const { book, save } = library
+  const guide = guides.get(recipe.id)
   const [servings, setServings] = useState(book.shopping[recipe.id] || recipe.servings)
   const [done, setDone] = useState<string[]>([])
   const isListed = book.shopping[recipe.id] === servings
@@ -59,6 +61,11 @@ export function RecipePage({ recipe, library }: { recipe: Recipe, library: Libra
           <span class="spread"><b>Per serving</b><span>Calculate portion <ChevronRight size={15}/></span></span>
           <Macros nutrition={recipe.nutrition} />
         </button>
+        {guide && <a class="guide-link" href={recipeUrl(recipe) + '/guide'}>
+          <FileText size={21}/>
+          <span>Prep &amp; baking guide<small>Oven adaptation · {plural(guide.servings)} · Printable PDF</small></span>
+          <ChevronRight size={17}/>
+        </a>}
       </div>
     </div>
     <div class="cook-layout">

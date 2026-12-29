@@ -210,6 +210,19 @@ a.source { text-decoration: underline; text-underline-offset: 3px; text-decorati
 .note h3 { font-size: 24px; margin-bottom: 7px; color: #51432b }
 .note p { font-size: 15px; line-height: 1.6; color: #555145; white-space: pre-line; overflow-wrap: anywhere }
 
+/* Printable cooking guides */
+.guide-link { display: flex; align-items: center; gap: 13px; margin-top: 12px; padding: 14px 18px; color: var(--green); border: 1px solid #dad9c7; border-radius: 14px; background: #f8f4e8; font-size: 15px; font-weight: 660 }
+.guide-link:hover { background: #f3eddc }
+.guide-link small { display: block; font-size: 13px; font-weight: 480; color: #666451; margin-top: 1px }
+.guide-link svg:last-child { margin-left: auto }
+.guide-heading { display: grid; grid-template-columns: 1fr 29%; align-items: center; gap: 32px }
+.guide-heading .food, .guide-heading .placeholder { height: clamp(155px, 16vw, 202px); border-radius: 18px }
+.guide-heading h1 { margin: 14px 0 16px }
+.guide-heading .metadata { color: var(--ink); font-size: 15px }
+.guide-group { font: 680 13px/1.4 "DM Sans", sans-serif; color: var(--green); letter-spacing: .06em; text-transform: uppercase; margin: 22px 0 8px }
+.guide-tip { font-size: 15px; color: var(--subtle); padding-top: 15px; border-top: 1px solid var(--line) }
+.guide-sources { display: flex; gap: 8px 16px; align-items: center; flex-wrap: wrap }
+
 /* Shopping */
 .shopping-layout { padding: 8px 0 80px }
 .menu { background: #f0f2e9; padding: 26px; border-radius: 18px }
@@ -365,6 +378,13 @@ summary { cursor: pointer; margin: 16px 0 8px; font-size: 14px; font-weight: 600
   .shared .button { grid-column: 1/-1; width: 100% }
   .collection-end, .recipe-footer { flex-direction: column; align-items: flex-start; gap: 12px; padding-bottom: 28px }
   .page-tools { padding: 14px 0 }
+  .guide-heading { display: block; padding-top: 12px }
+  .guide-heading .food, .guide-heading .placeholder { display: none }
+  .guide-heading h1 { font-size: clamp(38px, 9.5vw, 48px); margin: 10px 0 12px }
+  .guide-heading .metadata { font-size: 13px; gap: 8px 13px }
+  .guide-link { padding: 12px; gap: 10px }
+  .guide-link small { font-size: 12px }
+  .guide-sources { gap: 8px 12px }
   .tool-group { gap: 7px }
   .edit { min-height: 38px; padding-inline: 12px }
   .recipe-lead { gap: 19px }
@@ -417,6 +437,9 @@ summary { cursor: pointer; margin: 16px 0 8px; font-size: 14px; font-weight: 600
   .fields.two input { margin-top: 6px }
 }
 @media (max-width: 380px) {
+  .guide .page-tools { gap: 8px }
+  .guide .page-tools .button { padding: 0 9px; font-size: 13px }
+  .guide .back { font-size: 13px; gap: 4px }
   .card-info .metadata .source-name { display: none }
   .number svg, .nutrition-box .number svg { display: none }
   .recipe-card { --pad: 15px }
@@ -438,6 +461,14 @@ summary { cursor: pointer; margin: 16px 0 8px; font-size: 14px; font-weight: 600
 }
 @media print {
   :root { --gutter: 0px; background: white; font-size: 11pt }
+  .guide-link, .guide-heading .food, .guide-heading .placeholder { display: none }
+  .guide-heading { display: block }
+  .guide-heading h1 { font-size: 28pt; margin: 6px 0 }
+  .guide h2 { font-size: 19pt; break-after: avoid }
+  .guide-group { font-size: 9pt; margin: 10px 0 5px }
+  .guide .method ol { margin: 6px 0 12px; gap: 8px }
+  .guide .step-text, .guide-tip { font-size: 10pt; line-height: 1.35 }
+  .guide .note { break-inside: avoid }
   .site-header, .page-tools, .favorite, .lead-photo, .stepper, .add-list, .text-button, .recipe-footer, .nutrition-box .spread > span, .menu .help, .shopping-page .tool-group { display: none }
   .recipe-lead { display: block }
   .lead-content h1 { max-width: none; font-size: 32pt }
