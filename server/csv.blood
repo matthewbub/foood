@@ -10,7 +10,7 @@ fn csv_formula(c: u8) -> bool {
     c == '=' || c == '+' || c == '@' || c == '-'
 }
 
-/// Quote free text the same way the old nutrition export did: neutralize a
+/// Quote free text: neutralize a
 /// leading spreadsheet formula, double embedded quotes, and always quote text.
 fn push_quoted(mut out: std.bytes.Bytes, value: str) {
     let first = 0u64
@@ -33,7 +33,7 @@ fn push_quoted(mut out: std.bytes.Bytes, value: str) {
     out.push_byte('"')
 }
 
-/// Match JavaScript's String(number): drop a trailing .0 from whole numbers.
+/// Write whole numbers without a trailing .0, so 502.0 is exported as 502.
 pub fn format_number(value: f64) -> str {
     let text = std.text.show(value)
     if text.ends_with(".0") {

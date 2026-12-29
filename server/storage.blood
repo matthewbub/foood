@@ -34,8 +34,8 @@ fn open_reader(path: str) -> bsqlite.Database needs { std.sys.Fs } fails { Store
 }
 
 /// Create the table if needed and seed the first book from the starter recipes
-/// file. An existing database, including one created by the old Node server,
-/// is left untouched and does not need the starter file.
+/// file. An existing database is left untouched and does not need the starter
+/// file.
 pub fn init(path: str, starters_file: str) needs { std.sys.Fs } fails { StoreError } {
     let db = open_writer(path)?
     defer close_quiet(move db)

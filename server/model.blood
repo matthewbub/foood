@@ -75,7 +75,7 @@ const MAX_CHECKED: u64 = 10_000u64
 const MAX_CHECKED_CHARS: u64 = 5000u64
 const MAX_NUTRIENT: f64 = 10_000_000.0f64
 
-/// Length as the browser and the old server counted it: UTF-16 code units, so
+/// Length as the browser counts it for `maxlength`: UTF-16 code units, so
 /// "é" is 1 and an emoji is 2, whatever their size in UTF-8 bytes.
 pub fn char_len(value: str) -> u64 {
     let n = 0u64
@@ -89,7 +89,7 @@ fn issue(message: str) -> BookIssue {
     BookIssue { message: message.clone() }
 }
 
-/// Decode and validate a complete book. Mirrors the old Zod schema: unknown
+/// Decode and validate a complete book: unknown
 /// keys, missing fields, duplicate ids, and out-of-range values are rejected.
 pub fn parse_book(raw: str) -> Book fails { BookIssue } {
     let decoded = try {

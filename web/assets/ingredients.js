@@ -1,19 +1,17 @@
-import type { Book, Recipe } from './model.ts'
-
 const fractions = new Map([
   ['⅛', 1/8], ['⅙', 1/6], ['¼', 1/4], ['⅓', 1/3], ['⅜', 3/8],
   ['½', 1/2], ['⅝', 5/8], ['⅔', 2/3], ['¾', 3/4], ['⅚', 5/6], ['⅞', 7/8],
 ])
 
-const units: Record<string, string> = {
+const units = {
   cup: 'cup', cups: 'cup', tablespoon: 'tbsp', tablespoons: 'tbsp', tbsp: 'tbsp',
   teaspoon: 'tsp', teaspoons: 'tsp', tsp: 'tsp', lb: 'lb', lbs: 'lb', pound: 'lb',
   pounds: 'lb', oz: 'oz', ounce: 'oz', ounces: 'oz', clove: 'clove', cloves: 'clove',
   g: 'g', kg: 'kg', ml: 'ml', l: 'L',
 }
-const volume: Record<string, number> = { cup: 48, tbsp: 3, tsp: 1 }
+const volume = { cup: 48, tbsp: 3, tsp: 1 }
 
-function readAmount(raw: string) {
+function readAmount(raw) {
   let value = 0
   for (const part of raw.trim().split(/\s+/)) {
     const fraction = fractions.get(part.slice(-1))
@@ -28,7 +26,7 @@ function readAmount(raw: string) {
 }
 
 // Keep free-form lines intact if a leading measurement can't be parsed safely.
-export function ingredient(line: string) {
+export function ingredient(line) {
   const [main, ...extra] = line.trim().split(',')
   const note = extra.join(',').trim()
   const match = main.match(/^((?:\d+\s+)?\d+\/\d+|\d*[⅛⅙¼⅓⅜½⅝⅔¾⅚⅞]|\d*\.?\d+)\s+(.+)$/)
@@ -44,7 +42,7 @@ export function ingredient(line: string) {
   return { name: match[2], note, amount, unit: '' }
 }
 
-export function fraction(value: number): string {
+export function fraction(value) {
   const whole = Math.floor(value)
   if (Math.abs(value - Math.round(value)) < 0.00001) return String(Math.round(value))
   for (const [symbol, number] of fractions) {
@@ -54,18 +52,18 @@ export function fraction(value: number): string {
   return String(Math.round(value * 100) / 100)
 }
 
-function measure(amount: number, unit: string) {
+function measure(amount, unit) {
   const plural = (unit === 'cup' || unit === 'clove') && amount > 1
   return (fraction(amount) + ' ' + unit + (plural ? 's' : '')).trim()
 }
 
-function volumeMeasure(tsp: number) {
+function volumeMeasure(tsp) {
   if (tsp >= 12 && (tsp % 12 === 0 || tsp % 16 === 0)) return measure(tsp / 48, 'cup')
   if (tsp >= 3 && (tsp % 1.5 === 0 || tsp >= 12)) return measure(tsp / 3, 'tbsp')
   return measure(tsp, 'tsp')
 }
 
-export function scaleLine(line: string, multiplier: number) {
+export function scaleLine(line, multiplier) {
   const { name, note, amount, unit } = ingredient(line)
   if (!amount) return { quantity: '', name, note }
   const count = amount * multiplier
@@ -78,7 +76,7 @@ export function scaleLine(line: string, multiplier: number) {
   return { quantity, name: label, note }
 }
 
-function aisle(name: string) {
+function aisle(name) {
   if (/\b(chicken breasts?|beef|pork|turkey|salmon|shrimp|fish)\b/i.test(name)) return 'Meat & fish'
   if (/\b(milk|parmesan|cheese|cream|butter|yogurt|eggs?)\b/i.test(name)) return 'Dairy & eggs'
   if (/\b(lemon|tomatoes|garlic|spinach|parsley|onion|lime|carrots?|potatoes|peppers|lettuce|basil)\b/i.test(name)) return 'Produce'
@@ -86,18 +84,9 @@ function aisle(name: string) {
   return 'Other'
 }
 
-interface Part {
-  recipe: Recipe
-  quantity: string
-  note: string
-  amount: number | null
-  unit: string
-  upper?: number
-}
-
-function combined(parts: Part[], name: string) {
-  const totals = new Map<string, { low: number, high: number }>()
-  const extras = new Set<string>()
+function combined(parts, name) {
+  const totals = new Map()
+  const extras = new Set()
   for (const part of parts) {
     if (part.amount === null) {
       if (name === 'lemon' && part.note.includes('wedges')) extras.add('wedges')
@@ -116,7 +105,7 @@ function combined(parts: Part[], name: string) {
     total.high += part.upper ?? amount
     totals.set(unit, total)
   }
-  const labels: string[] = []
+  const labels = []
   for (const [unit, total] of totals) {
     if (unit === 'tsp') labels.push(volumeMeasure(total.low))
     else if (unit === 'oz') {
@@ -131,8 +120,8 @@ function combined(parts: Part[], name: string) {
 
 export const aisles = ['Produce', 'Meat & fish', 'Dairy & eggs', 'Pantry', 'Other']
 
-export function groceries(book: Pick<Book, 'recipes' | 'shopping'>) {
-  const groups = new Map<string, Part[]>()
+export function groceries(book) {
+  const groups = new Map()
   for (const recipe of book.recipes) {
     const count = book.shopping[recipe.id]
     if (!count) continue
@@ -141,7 +130,7 @@ export function groceries(book: Pick<Book, 'recipes' | 'shopping'>) {
       const item = ingredient(line)
       const key = item.name.toLowerCase().replace(/^lemons$/, 'lemon')
       const parts = groups.get(key) ?? []
-      const part: Part = {
+      const part = {
         recipe, quantity: scaleLine(line, scale).quantity, note: item.note,
         amount: item.amount === null ? null : item.amount * scale, unit: item.unit,
       }
@@ -165,7 +154,7 @@ export function groceries(book: Pick<Book, 'recipes' | 'shopping'>) {
   })
 }
 
-export function updateList(book: Book, shopping: Book['shopping']) {
+export function updateList(book, shopping) {
   const items = new Set(groceries({ ...book, shopping }).map(row => row.id))
   return { ...book, shopping, checked: book.checked.filter(id => items.has(id)) }
 }

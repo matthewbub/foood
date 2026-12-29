@@ -93,7 +93,7 @@ fn serve_static(req: http.Request, assets: str, path: str) -> http.Response need
     }
     let served = http.serve_file(std.path.OsPath.from_str(assets), file_path, req, options)
     if served.status == 404u16 {
-        return json_error(404u16, "Could not open the app file. Run npm start to rebuild.")
+        return json_error(404u16, "Could not open the app file.")
     }
     add_headers(served)
 }
@@ -169,7 +169,7 @@ fn get_csv(database: str) -> http.Response needs { std.sys.Fs, std.sys.Stdio } {
 }
 
 /// The local recipe server. It binds loopback only, checks Host (and Origin on
-/// saves), and exposes the same five routes and storage format as before.
+/// saves), serves the pages in `web`, and reads and saves the book.
 pub layer App(port: u16, assets: str, database: str): http.App needs { std.sys.Fs, std.sys.Stdio } {
     fn routes(mut b: http.RouterBuilder) fails { http.RouteConflict } {
         b.add(http.Method.Get, "/*path", 0u32)?

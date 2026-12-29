@@ -9,7 +9,7 @@ fn port_line(prefix: str, port: u64, suffix: str) -> str {
     message
 }
 
-/// The folder holding `dist` and `server/starters.json`. `RECIPE_APP_DIR` wins;
+/// The folder holding `web` and `server/starters.json`. `RECIPE_APP_DIR` wins;
 /// otherwise it is found from where the binary lives (`<app>/bin/supper`), so
 /// Supper starts from any working directory. Falls back to the current folder.
 fn app_dir() -> str needs { std.sys.Env, std.sys.Fs } {
@@ -25,7 +25,7 @@ fn app_dir() -> str needs { std.sys.Env, std.sys.Fs } {
     let resolved = std.sys.Fs.resolve(program) catch { std.sys.IoError { .. } => return fallback }
     let bin = std.path.parent(resolved) catch { std.NotFound { .. } => return fallback }
     let root = std.path.parent(bin) catch { std.NotFound { .. } => return fallback }
-    let found = std.sys.Fs.exists(std.path.join(root, "dist/index.html")) ?? false
+    let found = std.sys.Fs.exists(std.path.join(root, "web/index.html")) ?? false
     if found { root.clone() } else { fallback }
 }
 
@@ -67,7 +67,7 @@ pub fn main() -> u8 {
             }
             let database = std.path.join(data_dir, "recipes.sqlite")
             let root = app_dir()
-            let assets = std.path.join(root, "dist")
+            let assets = std.path.join(root, "web")
             let starters = std.path.join(root, "server/starters.json")
             init(database, starters) catch {
                 StoreError.NoStarters => {
