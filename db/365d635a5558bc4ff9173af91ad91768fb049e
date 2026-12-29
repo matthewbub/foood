@@ -1,0 +1,31 @@
+README.md
+  s_53b0d7e948554c::t_559ddf10d3036c 11
+server/http.blood
+  s_53b0d7e948554c::t_da30fbd079e8ce 29-31,35-42,101,119,136,144,148,153,157,162,173
+server/main.blood
+  s_53b0d7e948554c::t_b585b4ecb8c987 12-43,62,64,68-76,78,98
+server/model.blood
+  s_53b0d7e948554c::t_58f9c24f33949f 72,75,78-87,141,155,158,161,164,167,170,201,214
+server/model_tests.blood
+  s_53b0d7e948554c::t_7b0c6297f13c22 104-126
+server/storage.blood
+  s_53b0d7e948554c::t_a273f7089b882d 7,36-39,59-67,71
+server/storage_tests.blood
+  s_53b0d7e948554c::t_bfaed25e57ebda 8,35,41-57
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "db365d635a5558bc4ff9173af91ad91768fb049e",
+  "prompts": {},
+  "sessions": {
+    "s_53b0d7e948554c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "dfd5e289-174b-4195-ae06-b0f797751491",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "matéo! <6matbub@gmail.com>"
+    }
+  }
+}
