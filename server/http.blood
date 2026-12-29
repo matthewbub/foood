@@ -26,8 +26,18 @@ fn json_body(status: u16, body: str) -> http.Response {
     add_headers(res.with_content_type("application/json; charset=utf-8"))
 }
 
-fn store_failure() -> http.Response {
+/// Answer 500 and say why on stderr, so a failed read or save is not silent.
+fn store_failure(action: str, cause: str) -> http.Response needs { std.sys.Stdio } {
+    std.sys.Stdio.eprintln("supper: could not $action the recipe book: $cause")
     json_error(500u16, "Could not read or save the recipe book.")
+}
+
+fn store_cause(e: StoreError) -> str {
+    match e {
+        .Unavailable => "the database could not be opened or did not answer",
+        .Corrupt => "the saved book is missing or unreadable",
+        .NoStarters => "the starter recipes are missing",
+    }
 }
 
 fn content_type_is_json(req: http.Request) -> bool {
@@ -88,7 +98,7 @@ fn serve_static(req: http.Request, assets: str, path: str) -> http.Response need
     add_headers(served)
 }
 
-fn save_book(database: str, mut req: http.Request, host: str) -> http.Response needs { std.sys.Fs } {
+fn save_book(database: str, mut req: http.Request, host: str) -> http.Response needs { std.sys.Fs, std.sys.Stdio } {
     if req.header("origin") is .Some(origin) {
         if origin != "http://$host" {
             return json_error(403u16, "The recipe book only accepts changes from this app.")
@@ -106,7 +116,7 @@ fn save_book(database: str, mut req: http.Request, host: str) -> http.Response n
     let raw = try {
         std.bytes.to_str(req.body_bytes())?
     } catch {
-        _ => return json_error(400u16, "Expected JSON."),
+        std.Malformed { .. } => return json_error(400u16, "Expected JSON."),
     }
     if raw.len() > MAX_BODY_BYTES {
         return json_error(413u16, "Book too large to save. Try removing a photo.")
@@ -123,7 +133,7 @@ fn save_book(database: str, mut req: http.Request, host: str) -> http.Response n
     let saved = try {
         write_raw(database, expected, encoded)?
     } catch {
-        _ => return store_failure(),
+        e => return store_failure("save", store_cause(e)),
     }
     match saved {
         .Some(revision) => json_body(200u16, std.json.encode(RevisionBody { revision })),
@@ -131,25 +141,25 @@ fn save_book(database: str, mut req: http.Request, host: str) -> http.Response n
     }
 }
 
-fn get_book(database: str) -> http.Response needs { std.sys.Fs } {
+fn get_book(database: str) -> http.Response needs { std.sys.Fs, std.sys.Stdio } {
     let raw = try {
         read_raw(database)?
     } catch {
-        _ => return store_failure(),
+        e => return store_failure("read", store_cause(e)),
     }
     json_body(200u16, raw)
 }
 
-fn get_csv(database: str) -> http.Response needs { std.sys.Fs } {
+fn get_csv(database: str) -> http.Response needs { std.sys.Fs, std.sys.Stdio } {
     let raw = try {
         read_raw(database)?
     } catch {
-        _ => return store_failure(),
+        e => return store_failure("read", store_cause(e)),
     }
     let book = try {
         parse_book(raw)?
     } catch {
-        _ => return store_failure(),
+        e => return store_failure("export", e.message),
     }
     let csv = nutrition_csv(book)
     let res = http.Response.bytes(200u16, std.bytes.of_str(csv))
@@ -160,7 +170,7 @@ fn get_csv(database: str) -> http.Response needs { std.sys.Fs } {
 
 /// The local recipe server. It binds loopback only, checks Host (and Origin on
 /// saves), and exposes the same five routes and storage format as before.
-pub layer App(port: u16, assets: str, database: str): http.App needs { std.sys.Fs } {
+pub layer App(port: u16, assets: str, database: str): http.App needs { std.sys.Fs, std.sys.Stdio } {
     fn routes(mut b: http.RouterBuilder) fails { http.RouteConflict } {
         b.add(http.Method.Get, "/*path", 0u32)?
         b.add(http.Method.Head, "/*path", 1u32)?

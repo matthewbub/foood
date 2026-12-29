@@ -69,11 +69,21 @@ pub struct ErrorBody {
 const MAX_REVISION: u64 = 9_000_000_000_000_000u64
 const MAX_RECIPES: u64 = 1000u64
 const MAX_INGREDIENT_LINES: u64 = 200u64
-const MAX_LINE_BYTES: u64 = 4000u64
+const MAX_LINE_CHARS: u64 = 4000u64
 const MAX_IMAGE_BYTES: u64 = 600_000u64
 const MAX_CHECKED: u64 = 10_000u64
-const MAX_CHECKED_BYTES: u64 = 5000u64
+const MAX_CHECKED_CHARS: u64 = 5000u64
 const MAX_NUTRIENT: f64 = 10_000_000.0f64
+
+/// Length as the browser and the old server counted it: UTF-16 code units, so
+/// "é" is 1 and an emoji is 2, whatever their size in UTF-8 bytes.
+pub fn char_len(value: str) -> u64 {
+    let n = 0u64
+    for c in value.chars() {
+        n += if c > 0xFFFFu32 { 2u64 } else { 1u64 }
+    }
+    n
+}
 
 fn issue(message: str) -> BookIssue {
     BookIssue { message: message.clone() }
@@ -128,7 +138,7 @@ pub fn validate_book(move book: Book) -> Book fails { BookIssue } {
     }
     let checked: Vec<str> = Vec.with_capacity(book.checked.len())
     for item in move book.checked {
-        if item.len() > MAX_CHECKED_BYTES {
+        if char_len(item) > MAX_CHECKED_CHARS {
             fail issue("checked — A checked shopping item is too long.")
         }
         checked.push(move item)
@@ -142,25 +152,22 @@ fn validate_recipe(move recipe: Recipe) -> Recipe fails { BookIssue } {
         fail issue("id — Recipe ids use lowercase letters, digits and hyphens, up to 100 characters.")
     }
     recipe.name = recipe.name.trim().clone()
-    if recipe.name.len() == 0u64 || recipe.name.len() > 140u64 {
+    if recipe.name.len() == 0u64 || char_len(recipe.name) > 140u64 {
         fail issue("name — A recipe name must be between 1 and 140 characters.")
     }
-    if recipe.source.len() > 140u64 {
+    if char_len(recipe.source) > 140u64 {
         fail issue("source — Source is too long.")
     }
-    if recipe.author.len() > 140u64 {
+    if char_len(recipe.author) > 140u64 {
         fail issue("author — Author is too long.")
     }
-    if recipe.link.len() > 140u64 {
-        fail issue("link — Link is too long.")
-    }
-    if recipe.description.len() > 1500u64 {
+    if char_len(recipe.description) > 1500u64 {
         fail issue("description — Description is too long.")
     }
-    if recipe.note.len() > 4000u64 {
+    if char_len(recipe.note) > 4000u64 {
         fail issue("note — Note is too long.")
     }
-    if recipe.photo_credit.len() > 160u64 {
+    if char_len(recipe.photo_credit) > 160u64 {
         fail issue("photoCredit — Photo credit is too long.")
     }
     if recipe.link.len() > 0u64 && !http_url(recipe.link) {
@@ -191,7 +198,7 @@ fn validate_recipe(move recipe: Recipe) -> Recipe fails { BookIssue } {
     let ingredients: Vec<str> = Vec.with_capacity(recipe.ingredients.len())
     for raw_line in recipe.ingredients {
         let line = raw_line.trim().clone()
-        if line.len() == 0u64 || line.len() > MAX_LINE_BYTES {
+        if line.len() == 0u64 || char_len(line) > MAX_LINE_CHARS {
             fail issue("ingredients — Each ingredient must be between 1 and 4,000 characters.")
         }
         ingredients.push(move line)
@@ -204,7 +211,7 @@ fn validate_recipe(move recipe: Recipe) -> Recipe fails { BookIssue } {
     let steps: Vec<str> = Vec.with_capacity(recipe.steps.len())
     for raw_step in recipe.steps {
         let step = raw_step.trim().clone()
-        if step.len() == 0u64 || step.len() > MAX_LINE_BYTES {
+        if step.len() == 0u64 || char_len(step) > MAX_LINE_CHARS {
             fail issue("steps — Each step must be between 1 and 4,000 characters.")
         }
         steps.push(move step)

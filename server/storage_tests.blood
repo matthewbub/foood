@@ -1,16 +1,11 @@
 namespace supper
 
-fn storage_starter_text() -> str needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
-    let starters = std.sys.Fs.read_text("server/starters.json")?
-    starter_book(starters)
-}
-
 test "seeds once, persists changes through reopening SQLite, and rejects stale writes" {
     provide { std.sys.Host } {
         let dir = std.r#test.TempDir.with_prefix("supper-")?
         defer std.r#test.TempDir.close_quiet(move dir)
         let path = dir.join("recipes.sqlite")?
-        let seed = storage_starter_text()?
+        let seed: str = "server/starters.json"
         init(path, seed)?
         let first = parse_book(read_raw(path)?)?
         assert first.revision == 0u64
@@ -37,9 +32,26 @@ test "seeds once, persists changes through reopening SQLite, and rejects stale w
         assert reopened.recipes[0].favorite
         assert (reopened.shopping.get(reopened.recipes[0].id) ?? 0u64) == 4u64
 
-        init(path, seed)?
+        init(path, "no/such/starters.json")?
         let after = parse_book(read_raw(path)?)?
         assert after.revision == 1u64
         assert after.recipes[0].favorite
+    }
+}
+
+test "a new book without starter recipes fails instead of seeding nothing" {
+    provide { std.sys.Host } {
+        let dir = std.r#test.TempDir.with_prefix("supper-")?
+        defer std.r#test.TempDir.close_quiet(move dir)
+        let path = dir.join("recipes.sqlite")?
+        let outcome = try {
+            init(path, "no/such/starters.json")?
+            false
+        } catch {
+            StoreError.NoStarters => true,
+            StoreError.Unavailable => false,
+            StoreError.Corrupt => false,
+        }
+        assert outcome
     }
 }

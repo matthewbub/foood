@@ -101,3 +101,26 @@ test "valid edits trim text and keep optional nutrients" {
         assert (parsed.shopping.get(parsed.recipes[0].id) ?? 0u64) == 2u64
     }
 }
+
+test "text limits count characters, not UTF-8 bytes" {
+    provide { std.sys.Host } {
+        assert char_len("abc") == 3u64
+        assert char_len("é") == 1u64
+        assert char_len("🍗") == 2u64
+
+        let seeds = model_starter_text()?
+        let accented: str = ""
+        for _ in 0..140 {
+            accented.push("é")
+        }
+        let book = parse_book(seeds)?
+        book.recipes[0].name = accented.clone()
+        let parsed = parse_book(std.json.encode(book))?
+        assert char_len(parsed.recipes[0].name) == 140u64
+
+        accented.push("é")
+        let book = parse_book(seeds)?
+        book.recipes[0].name = accented
+        assert model_rejects(std.json.encode(book))
+    }
+}

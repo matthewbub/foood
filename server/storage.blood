@@ -4,6 +4,7 @@ namespace supper
 pub enum StoreError {
     Unavailable,
     Corrupt,
+    NoStarters,
 }
 
 const SCHEMA: str = "CREATE TABLE IF NOT EXISTS book (\n  id INTEGER PRIMARY KEY CHECK (id = 1),\n  revision INTEGER NOT NULL,\n  contents TEXT NOT NULL CHECK (json_valid(contents))\n) STRICT;"
@@ -32,9 +33,10 @@ fn open_reader(path: str) -> bsqlite.Database needs { std.sys.Fs } fails { Store
     db
 }
 
-/// Create the table if needed and seed the first book. An existing database,
-/// including one created by the old Node server, is left untouched.
-pub fn init(path: str, starter_book: str) needs { std.sys.Fs } fails { StoreError } {
+/// Create the table if needed and seed the first book from the starter recipes
+/// file. An existing database, including one created by the old Node server,
+/// is left untouched and does not need the starter file.
+pub fn init(path: str, starters_file: str) needs { std.sys.Fs } fails { StoreError } {
     let db = open_writer(path)?
     defer close_quiet(move db)
 
@@ -54,10 +56,19 @@ pub fn init(path: str, starter_book: str) needs { std.sys.Fs } fails { StoreErro
         _ => fail StoreError.Corrupt,
     }
     if count == 0i64 {
+        let starters = std.sys.Fs.read_text(starters_file) catch {
+            _ => fail StoreError.NoStarters,
+        }
+        let seed = starter_book(starters)
+        try {
+            let _ = parse_book(seed)?
+        } catch {
+            _ => fail StoreError.NoStarters,
+        }
         let params: Vec<bsqlite.OwnedVal> = [
             .Int(1),
             .Int(0),
-            .Text(std.bytes.of_str(starter_book)),
+            .Text(std.bytes.of_str(seed)),
         ]
         let _ = try {
             db.exec_params("INSERT OR IGNORE INTO book (id, revision, contents) VALUES (?, ?, ?)", params.view_of())?

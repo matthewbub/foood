@@ -8,7 +8,7 @@ Use Node 22.13 or newer and [Blood](https://github.com/anomalyco/blood) 0.0.25 w
 
 The app is built with Preact, TypeScript and Vite. The local server is written in Blood (`server/*.blood`) and listens on the loopback interface only. It stores recipes, photos you add, favorites, shopping quantities and shopping checkmarks in `.data/recipes.sqlite`. The database persists across server restarts and is ignored by Git. Stop the server before making a file backup. The two recipes in [server/starters.json](server/starters.json) are inserted only when the book is first created. Existing databases created by the earlier Node server use the same `book` table and continue to work.
 
-A different port or data folder can be selected with `PORT` and `RECIPE_DATA_DIR`. There is no account, remote sync or automatic startup after a reboot.
+A different port or data folder can be selected with `PORT` and `RECIPE_DATA_DIR`; a new data folder is created readable by you only. `bin/supper` finds the app files from its own location, so it can be started from any folder; set `RECIPE_APP_DIR` if you move the binary elsewhere. A failed read or save is explained on the server's stderr. There is no account, remote sync or automatic startup after a reboot.
 
 ## Cook and shop
 
