@@ -1,0 +1,45 @@
+web/assets/app.js
+  s_53b0d7e948554c::t_4920754679e2c3 1-940
+README.md
+  s_53b0d7e948554c::t_a308d2b101273b 7,9,29-30,36-38,41
+run
+  s_53b0d7e948554c::t_4710d9736a655d 1-7
+server/csv.blood
+  s_53b0d7e948554c::t_f2d31e9d8b896c 13,36
+server/http.blood
+  s_53b0d7e948554c::t_26de3fa1fbca99 96,172
+server/main.blood
+  s_53b0d7e948554c::t_6d58167e97b0d8 12,28,70
+server/model.blood
+  s_53b0d7e948554c::t_39da651c4d530b 78,92
+server/storage.blood
+  s_53b0d7e948554c::t_cf6c4ccf77b84f 37-38
+web/assets/guides.js
+  s_53b0d7e948554c::t_00881ea864f13a 2-78
+web/assets/icons.js
+  s_53b0d7e948554c::t_80c95b9f924734 1-50
+web/assets/ingredients.js
+  s_53b0d7e948554c::t_fcc6f5c6fe6839 6,12,14,29,45,55,60,66,79,87-89,108,123-124,133,157
+web/assets/model.js
+  s_53b0d7e948554c::t_77732954a01068 1,21,23,27,34-35,45,51-56
+web/assets/styles.css
+  s_53b0d7e948554c::t_717ad57dc537f7 3,9
+web/index.html
+  s_53b0d7e948554c::t_4df01e639fa077 8,13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5326e8ebcaa8d51bc4fd89787bc428483de8f9fc",
+  "prompts": {},
+  "sessions": {
+    "s_53b0d7e948554c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "dfd5e289-174b-4195-ae06-b0f797751491",
+        "model": "unknown"
+      },
+      "human_author": "matéo! <6matbub@gmail.com>"
+    }
+  }
+}
