@@ -4,7 +4,7 @@ A personal recipe box for this computer. Open [Supper](http://127.0.0.1:4177/) o
 
 ## Run it
 
-You need [Blood](https://github.com/anomalyco/blood) 0.0.26 with `blood` on your PATH. In the Recipes project, run `./run`. It compiles the server to `bin/supper` and starts it. To start an existing build without recompiling, run `bin/supper`. If the app is already running, just open the link above.
+You need [Blood](https://github.com/anomalyco/blood) 0.0.30 with `blood` on your PATH. In the Recipes project, run `./run`. It compiles the server to `bin/supper` and starts it. To start an existing build without recompiling, run `bin/supper`. If the app is already running, just open the link above.
 
 The app is plain HTML, CSS and JavaScript in [web/](web/), served as-is with no build step and no packages. The server is written in Blood (`server/*.blood`) and listens on the loopback interface only. It stores recipes, photos you add, favorites, shopping quantities and shopping checkmarks in `.data/recipes.sqlite`. The database persists across server restarts and is ignored by Git. Stop the server before making a file backup. The two recipes in [server/starters.json](server/starters.json) are inserted only when the book is first created.
 
